@@ -1,0 +1,5 @@
+/* Admin console stylesheet entry: split into shell, workspace and overrides layers. */
+@import url("/static/css/admin-shell.css");
+@import url("/static/css/admin-workspace.css");
+@import url("/static/css/admin-forms.css");
+@import url("/static/css/admin-overrides.css");

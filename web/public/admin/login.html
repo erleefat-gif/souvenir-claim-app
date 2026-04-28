@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>纪念品申领系统 - 管理员登录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/static/js/runtime-config.js"></script>
+    <script src="/static/js/runtime-config.override.js"></script>
+</head>
+
+<body class="bg-gradient-to-br from-blue-100 to-purple-50 min-h-screen flex items-center justify-center p-4">
+    <!-- 主卡片容器 -->
+    <div class="w-full max-w-md transform transition-all duration-300 hover:scale-[1.02]">
+        <div class="bg-white rounded-2xl shadow-xl p-8 relative overflow-hidden">
+            <!-- 装饰性渐变条 -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 to-purple-400"></div>
+
+            <!-- 标题部分 -->
+            <div class="text-center mb-8">
+                <div class="mb-4">
+                    <svg class="w-16 h-16 mx-auto text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">管理员登录</h1>
+                <p class="mt-2 text-gray-500">请输入您的账户凭证</p>
+            </div>
+
+            <!-- 登录表单 -->
+            <form id="loginForm" class="space-y-6">
+                <!-- 用户名输入 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">用户名</label>
+                    <div class="relative group">
+                        <input type="text" id="username" class="w-full pl-10 py-3 rounded-lg border border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all 
+                                      placeholder-gray-400 group-hover:border-blue-300" placeholder="请输入用户名">
+                        <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                            <svg class="w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 密码输入 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                    <div class="relative group">
+                        <input type="password" id="password" class="w-full pl-10 py-3 rounded-lg border border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all 
+                                      placeholder-gray-400 group-hover:border-blue-300" placeholder="请输入密码">
+                        <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                            <svg class="w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 登录按钮 -->
+                <button type="submit" class="w-full bg-gradient-to-br from-blue-500 to-purple-500 text-white py-3 px-6 rounded-lg 
+                               hover:from-blue-600 hover:to-purple-600 transition-all transform hover:scale-[1.02]
+                               flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                    </svg>
+                    <span>立即登录</span>
+                </button>
+
+                <!-- 错误提示 -->
+                <div id="errorMessage" class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm hidden 
+                                           flex items-center space-x-2">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span class="flex-1"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const errorMessage = document.getElementById('errorMessage');
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch(window.appRuntime ? window.appRuntime.adminApiUrl('/admin/login') : '/admin/login', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                if (response.ok) {
+                    window.location.href = window.appRuntime ? window.appRuntime.adminUrl('/admin') : '/admin';
+                } else {
+                    const data = await response.json().catch(() => ({ error: '登录失败，请重试' }));
+                    errorMessage.textContent = data.error || '登录失败，请重试';
+                    errorMessage.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorMessage.textContent = '网络请求失败';
+                errorMessage.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{{.Title}}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page-bg: radial-gradient(circle at top, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --line: rgba(148, 163, 184, 0.2);
+      --shadow: 0 24px 80px rgba(15, 23, 42, 0.12);
+      --btn-bg: #0f172a;
+      --btn-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--page-bg);
+      color: var(--text-main);
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(720px, 100%);
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-expired {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .badge-used-up {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge-paused {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge-missing {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.7;
+      color: var(--text-muted);
+    }
+
+    .message {
+      margin: 24px 0 0;
+      font-size: 16px;
+      line-height: 1.9;
+      color: #1e293b;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .detail-item {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      padding: 16px 18px;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      color: #64748b;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .detail-value {
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .support {
+      margin: 24px 0 0;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--text-muted);
+      line-height: 1.8;
+    }
+
+    .actions {
+      margin-top: 24px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 14px;
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        padding: 24px;
+        border-radius: 22px;
+      }
+
+      .subtitle {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <main class="card">
+      <span class="badge {{.BadgeClass}}">{{.Badge}}</span>
+      <h1>{{.Title}}</h1>
+      <p class="subtitle">{{.Subtitle}}</p>
+      <p class="message">{{.Message}}</p>
+
+      <section class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">{{.DetailLabel}}</div>
+          <div class="detail-value">{{.DetailValue}}</div>
+        </div>
+
+        {{if .ShowSecondary}}
+        <div class="detail-item">
+          <div class="detail-label">{{.SecondaryLabel}}</div>
+          <div class="detail-value">{{.SecondaryValue}}</div>
+        </div>
+        {{end}}
+
+        {{if .ShowRemaining}}
+        <div class="detail-item">
+          <div class="detail-label">{{.RemainingLabel}}</div>
+          <div class="detail-value">{{.RemainingValue}}</div>
+        </div>
+        {{end}}
+
+        {{if .ShowSubmittedAt}}
+        <div class="detail-item">
+          <div class="detail-label">{{.SubmittedAtLabel}}</div>
+          <div class="detail-value">{{.SubmittedAtValue}}</div>
+        </div>
+        {{end}}
+      </section>
+
+      <p class="support">{{.SupportText}}</p>
+
+      <div class="actions">
+        <a class="button" href="{{.BackHref}}">{{.BackLabel}}</a>
+      </div>
+    </main>
+  </div>
+</body>
+
+</html>

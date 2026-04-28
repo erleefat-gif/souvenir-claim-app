@@ -1,0 +1,120 @@
+                <div v-if="activeTab === 'config' && configSection === 'prizes'" class="console-page console-page--config-prizes space-y-6">
+                    <div class="settings-hero p-6 space-y-5">
+                        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                            <div>
+                                <div class="page-hero__eyebrow">Settings / Prize Assets</div>
+                                <h3 class="text-xl font-semibold flex items-center">
+                                    <i class="ri-settings-3-line mr-2"></i>设置 / 奖池资产
+                                </h3>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button v-for="section in configSectionOptions" :key="`prize-nav-${section.value}`"
+                                    @click="navigateToConfigSection(section.value)"
+                                    :class="configSection === section.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                    class="px-4 py-2 rounded-lg">
+                                    {{ section.label }}
+                                </button>
+                                <button @click="loadLotteryPrizes"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                    刷新数据
+                                </button>
+                                <button @click="openLotteryPrizeCreate"
+                                    class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                    <i class="ri-add-line mr-2"></i>新增奖项
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">奖项总数</div>
+                                <div class="mt-2 text-3xl font-semibold text-gray-900">{{ lotteryStats.total_prizes }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">剩余库存</div>
+                                <div class="mt-2 text-3xl font-semibold text-emerald-600">{{ lotteryStats.remaining_stock }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">待提交抽奖结果</div>
+                                <div class="mt-2 text-3xl font-semibold text-amber-600">{{ lotteryStats.pending_draws }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">已完成领取</div>
+                                <div class="mt-2 text-3xl font-semibold text-blue-600">{{ lotteryStats.submitted_draws }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex items-center justify-between gap-4 mb-4">
+                                <h3 class="text-lg font-semibold flex items-center">
+                                    <i class="ri-list-check-2 mr-2"></i>奖项库存列表
+                                </h3>
+                            </div>
+
+                            <div class="overflow-x-auto scrollbar">
+                                <table class="admin-table">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="w-[18%]">奖项名称</th>
+                                            <th class="w-[14%]">奖项Key</th>
+                                            <th class="w-[10%]">分类</th>
+                                            <th class="w-[10%]">面值</th>
+                                            <th class="w-[8%]">总库存</th>
+                                            <th class="w-[8%]">剩余库存</th>
+                                            <th class="w-[8%]">已占用</th>
+                                            <th class="w-[8%]">待提交</th>
+                                            <th class="w-[8%]">已领取</th>
+                                            <th class="w-[8%] text-center">状态</th>
+                                            <th class="w-[12%] text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                        <tr v-if="isLoadingLotteryPrizes">
+                                            <td colspan="11" class="py-6 text-center text-gray-500">
+                                                <i class="ri-loader-4-line animate-spin"></i> 数据加载中...
+                                            </td>
+                                        </tr>
+                                        <tr v-else-if="!lotteryPrizes.length">
+                                            <td colspan="11" class="py-6 text-center text-gray-500">
+                                                暂无抽奖奖项
+                                            </td>
+                                        </tr>
+                                        <tr v-for="prize in lotteryPrizes" :key="prize.id" class="align-top hover:bg-gray-50">
+                                            <td>{{ prize.title }}</td>
+                                            <td class="font-mono text-sm text-gray-600">{{ prize.prize_key }}</td>
+                                            <td>{{ prize.category }}</td>
+                                            <td>{{ prize.value_label }}</td>
+                                            <td>{{ prize.total_stock }}</td>
+                                            <td class="text-emerald-600 font-medium">{{ prize.remaining_stock }}</td>
+                                            <td>{{ prize.consumed_stock }}</td>
+                                            <td class="text-amber-600 font-medium">{{ prize.pending_draws }}</td>
+                                            <td class="text-blue-600 font-medium">{{ prize.submitted_draws }}</td>
+                                            <td class="text-center">
+                                                <span :class="lotteryPrizeStatusClass(prize)"
+                                                    class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                                    {{ lotteryPrizeStatusLabel(prize) }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="flex items-center justify-center gap-2">
+                                                    <button @click="loadLotteryPrizeDetail(prize.id)"
+                                                        class="icon-action text-blue-600 hover:bg-blue-50"
+                                                        title="查看记录">
+                                                        <i class="ri-file-list-3-line"></i>
+                                                    </button>
+                                                    <button @click="openLotteryPrizeEdit(prize)"
+                                                        class="icon-action text-violet-600 hover:bg-violet-50"
+                                                        title="编辑奖项">
+                                                        <i class="ri-edit-line"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>

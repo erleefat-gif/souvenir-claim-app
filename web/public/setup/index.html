@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>纪念品申领系统 - 安装向导</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-100 to-purple-50 min-h-screen flex items-center justify-center p-4 text-gray-800">
+    <div id="app" class="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden" v-cloak>
+        <div class="h-2 flex">
+            <div class="h-full bg-blue-500 transition-all duration-300" :style="{ width: (step / 4 * 100) + '%' }"></div>
+        </div>
+
+        <div class="p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">纪念品申领系统安装向导</h1>
+                <p class="mt-2 text-gray-500">只需几步，即可完成系统的初始化配置</p>
+            </div>
+
+            <!-- Step 1: 欢迎与环境检查 -->
+            <div v-if="step === 1" class="space-y-6">
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <h3 class="font-bold text-blue-800 mb-2">欢迎使用</h3>
+                    <p class="text-sm text-blue-600">系统已成功进入引导模式。请准备好您的 MySQL 数据库连接信息。</p>
+                </div>
+                
+                <div class="flex justify-end pt-4">
+                    <button @click="step = 2" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">开始配置 &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Step 2: 数据库配置 -->
+            <div v-if="step === 2" class="space-y-4">
+                <h2 class="text-xl font-bold mb-4">1. 数据库与基础系统配置</h2>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">数据库主机 (Host)</label>
+                        <input v-model="form.db_host" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">端口 (Port)</label>
+                        <input v-model="form.db_port" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">用户名 (User)</label>
+                        <input v-model="form.db_user" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">密码 (Password)</label>
+                        <input v-model="form.db_password" type="password" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">数据库名 (Database)</label>
+                    <input v-model="form.db_name" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    <p class="text-xs text-gray-500 mt-1">如果数据库不存在，程序将尝试自动创建（需要 root 权限账号）。</p>
+                </div>
+
+                <div class="border-t my-4 pt-4">
+                    <label class="block text-sm font-medium mb-1">导入历史备份 (可选)</label>
+                    <input type="file" accept=".sql" @change="onFileChange" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <p class="text-xs text-gray-500 mt-1">上传 .sql 文件。系统会自动修正版本兼容性（如 utf8mb4_0900_ai_ci 报错）并恢复数据。</p>
+                </div>
+
+                <div class="pt-4 flex justify-between items-center">
+                    <button @click="testDb" :disabled="testing" class="text-blue-600 border border-blue-600 hover:bg-blue-50 px-4 py-2 rounded-lg transition-colors flex items-center">
+                        <span v-if="testing" class="mr-2 animate-spin">⟳</span> 测试连接
+                    </button>
+                    <span v-if="testResult" :class="testSuccess ? 'text-green-600' : 'text-red-600'" class="text-sm font-medium">{{ testResult }}</span>
+                </div>
+
+                <div class="border-t my-4 pt-4">
+                    <label class="block text-sm font-medium mb-1">对外访问基础地址</label>
+                    <input v-model="form.frontend_base" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="http://1.2.3.4:5002">
+                    <p class="text-xs text-gray-500 mt-1">用于生成钓鱼链接。默认为当前浏览器访问的地址。</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">后台路径</label>
+                        <input v-model="form.admin_path" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="/admin">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">超管账号</label>
+                        <input v-model="form.admin_user" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">超管密码</label>
+                        <input v-model="form.admin_password" type="text" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-between pt-4 border-t mt-6">
+                    <button @click="step = 1" class="text-gray-500 hover:text-gray-800 px-4 py-2">&larr; 返回</button>
+                    <button @click="step = 3" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors disabled:opacity-50">下一步 &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Step 3: 高级配置 -->
+            <div v-if="step === 3" class="space-y-4">
+                <h2 class="text-xl font-bold mb-4">2. 高级与安全配置</h2>
+
+                <div class="bg-gray-50 p-4 rounded-lg border">
+                    <label class="flex items-center space-x-3 mb-4">
+                        <input type="checkbox" v-model="form.rate_limit_enabled" class="form-checkbox h-5 w-5 text-blue-600">
+                        <span class="font-medium">启用 API 请求频率限制</span>
+                    </label>
+
+                    <div v-if="form.rate_limit_enabled" class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">凭证获取 (次/分钟)</label>
+                            <input v-model.number="form.rate_limit_token" type="number" class="w-full border rounded-md px-2 py-1 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">数据提交 (次/分钟)</label>
+                            <input v-model.number="form.rate_limit_submit" type="number" class="w-full border rounded-md px-2 py-1 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">后台登录 (次/分钟)</label>
+                            <input v-model.number="form.rate_limit_login" type="number" class="w-full border rounded-md px-2 py-1 outline-none text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" v-model="form.allow_plaintext_submit" class="form-checkbox h-5 w-5 text-yellow-600">
+                        <div>
+                            <span class="font-medium text-yellow-800">允许在 HTTP 环境下进行明文提交</span>
+                            <p class="text-xs text-yellow-700 mt-1">
+                                默认情况下，系统强制要求客户端使用 Web Crypto API 进行传输加密。但在非 HTTPS 的公网环境下，浏览器会禁用该 API。勾选此项将允许客户端降级为明文提交。
+                            </p>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="flex justify-between pt-6 border-t mt-6">
+                    <button @click="step = 2" class="text-gray-500 hover:text-gray-800 px-4 py-2">&larr; 返回</button>
+                    <button @click="step = 4" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">预览配置 &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Step 4: 配置汇总 -->
+            <div v-if="step === 4" class="space-y-4">
+                <h2 class="text-xl font-bold mb-4">3. 配置汇总信息</h2>
+                
+                <div class="bg-gray-50 rounded-lg border p-4 text-sm space-y-2">
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">数据库连接</span><span class="font-medium">{{form.db_user}}@{{form.db_host}}:{{form.db_port}}/{{form.db_name}}</span></div>
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">外部访问地址</span><span class="font-medium">{{form.frontend_base}}</span></div>
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">后台访问路径</span><span class="font-medium">{{form.admin_path}}</span></div>
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">超级管理员账号</span><span class="font-medium">{{form.admin_user}}</span></div>
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">超级管理员密码</span><span class="font-medium text-red-500">{{form.admin_password}}</span></div>
+                    <div class="flex justify-between border-b pb-2"><span class="text-gray-500">API 限流功能</span><span class="font-medium">{{form.rate_limit_enabled ? '已启用' : '未启用'}}</span></div>
+                    <div class="flex justify-between pb-2"><span class="text-gray-500">HTTP 明文降级</span><span class="font-medium">{{form.allow_plaintext_submit ? '允许' : '禁止'}}</span></div>
+                </div>
+
+                <div v-if="installError" class="p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-200">
+                    {{ installError }}
+                </div>
+
+                <div class="flex justify-between pt-6 border-t mt-6">
+                    <button @click="step = 3" :disabled="installing" class="text-gray-500 hover:text-gray-800 px-4 py-2">&larr; 返回</button>
+                    <button @click="install" :disabled="installing" class="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-2 rounded-lg transition-all shadow-md font-bold flex items-center">
+                        <span v-if="installing" class="mr-2 animate-spin">⟳</span> 确认并开始安装
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 5: 完成 -->
+            <div v-if="step === 5" class="text-center py-10">
+                <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">配置已保存！</h2>
+                <p class="text-gray-600 mb-8">服务正在热重启进入常规业务模式。<br>大约 3 秒后，即可访问正式管理后台。</p>
+                
+                <a :href="adminUrl" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg transition-colors shadow-lg">进入管理后台</a>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue
+
+        createApp({
+            data() {
+                return {
+                    step: 1,
+                    testing: false,
+                    testResult: '',
+                    testSuccess: false,
+                    installing: false,
+                    installError: '',
+                    backupFile: null,
+                    form: {
+                        db_host: '127.0.0.1',
+                        db_port: '3306',
+                        db_user: 'root',
+                        db_password: '',
+                        db_name: 'souvenir_db',
+                        frontend_base: window.location.origin,
+                        admin_path: '/admin',
+                        admin_user: 'admin',
+                        admin_password: Math.random().toString(36).slice(-10),
+                        rate_limit_enabled: true,
+                        rate_limit_submit: 20,
+                        rate_limit_token: 10,
+                        rate_limit_login: 5,
+                        allow_plaintext_submit: false
+                    }
+                }
+            },
+            computed: {
+                adminUrl() {
+                    return this.form.frontend_base + this.form.admin_path + '/login';
+                }
+            },
+            methods: {
+                onFileChange(e) {
+                    const files = e.target.files || e.dataTransfer.files;
+                    if (!files.length) return;
+                    this.backupFile = files[0];
+                },
+                async testDb() {
+                    this.testing = true;
+                    this.testResult = '';
+                    try {
+                        const res = await fetch('/api/setup/test-db', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.form)
+                        });
+                        if (res.ok) {
+                            this.testSuccess = true;
+                            this.testResult = '连接成功！';
+                        } else {
+                            const errText = await res.text();
+                            this.testSuccess = false;
+                            this.testResult = '失败: ' + errText;
+                        }
+                    } catch (e) {
+                        this.testSuccess = false;
+                        this.testResult = '请求出错';
+                    } finally {
+                        this.testing = false;
+                    }
+                },
+                async install() {
+                    this.installing = true;
+                    this.installError = '';
+                    try {
+                        let reqBody, reqHeaders;
+                        if (this.backupFile) {
+                            const fd = new FormData();
+                            fd.append('config', JSON.stringify(this.form));
+                            fd.append('backup_file', this.backupFile);
+                            reqBody = fd;
+                            reqHeaders = {};
+                        } else {
+                            reqBody = JSON.stringify(this.form);
+                            reqHeaders = { 'Content-Type': 'application/json' };
+                        }
+
+                        const res = await fetch('/api/setup/install', {
+                            method: 'POST',
+                            headers: reqHeaders,
+                            body: reqBody
+                        });
+                        if (res.ok) {
+                            this.step = 5;
+                        } else {
+                            this.installError = await res.text();
+                        }
+                    } catch (e) {
+                        this.installError = '请求出错，无法连接到安装程序';
+                    } finally {
+                        this.installing = false;
+                    }
+                }
+            }
+        }).mount('#app')
+    </script>
+    <style>
+        [v-cloak] { display: none; }
+    </style>
+</body>
+</html>

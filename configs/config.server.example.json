@@ -1,0 +1,49 @@
+{
+  "mysql": {
+    "host": "127.0.0.1",
+    "user": "souvenir_app",
+    "password": "replace-with-strong-db-password",
+    "database": "souvenir_db"
+  },
+  "redis": {
+    "addr": "127.0.0.1:6379",
+    "password": ""
+  },
+  "session": {
+    "secret": "replace-with-a-long-random-session-secret"
+  },
+  "admin": {
+    "username": "admin",
+    "password": "replace-with-bcrypt-hash"
+  },
+  "logging": {
+    "enableRequestBody": true,
+    "enableResponseBody": false,
+    "maxBodySize": 1024
+  },
+  "basic_auth": {
+    "username": "admin",
+    "password": "replace-with-bcrypt-hash"
+  },
+  "security": {
+    "frontendBaseUrl": "https://frontend.example.com",
+    "adminFrontendBaseUrl": "https://frontend.example.com",
+    "adminBasePath": "/admin-please-change-me",
+    "corsAllowedOrigins": [
+      "https://frontend.example.com"
+    ],
+    "cookieSecure": true,
+    "cookieDomain": "",
+    "cookieSameSite": "strict",
+    "adminAllowedCIDRs": [
+      "203.0.113.10/32"
+    ],
+    "trustedProxyCIDRs": [
+      "127.0.0.1/32",
+      "::1/128"
+    ],
+    "forceHttps": false,
+    "hstsMaxAge": 0
+  },
+  "version": 1746151115
+}

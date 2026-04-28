@@ -1,0 +1,8 @@
+interface:
+  display_name: "安全演练模板生成器"
+  short_description: "生成可上传到系统的安全演练网页模板包"
+  brand_color: "#2563EB"
+  default_prompt: "Use $security-web-template-generator to create a phishing drill template source folder plus a directly uploadable ZIP package for this repository."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,827 @@
+                <div v-if="linkGenerator.open" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
+                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                        <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-start justify-between gap-4">
+                            <div>
+                                <h3 class="text-xl font-semibold text-gray-900">生成专属链接</h3>
+                                <p class="text-sm text-gray-500 mt-1">
+                                    按选中用户批量生成链接，每位用户各生成 1 条专属链接。
+                                </p>
+                            </div>
+                            <button @click="closeLinkGenerator" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">×</button>
+                        </div>
+
+                        <div class="p-6 space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">归属活动</label>
+                                    <select v-model="linkGenerator.activityId" @change="applyActivityDefaults(linkGenerator.activityId)"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                        <option value="">请选择活动</option>
+                                        <option v-for="activity in assignableActivities" :key="activity.id" :value="String(activity.id)">
+                                            {{ activity.title }}
+                                        </option>
+                                    </select>
+                                    <p class="mt-2 text-xs text-gray-500">
+                                        {{ selectedActivityForGeneration.status_label ? `当前状态：${selectedActivityForGeneration.status_label}` : '请选择一个用于承接链接与统计的活动' }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">有效期（天）</label>
+                                    <input v-model="linkGenerator.expireDays" type="number" min="1"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">提交次数上限</label>
+                                    <input v-model="linkGenerator.maxSubmissions" type="number" min="1"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">页面模板</label>
+                                    <select v-model.number="linkGenerator.templateVersionID"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                        <option v-for="option in templateSelectOptionsByActivity(selectedActivityForGeneration)" :key="option.template_version_id || option.template_key" :value="option.template_version_id">
+                                            {{ option.template_name }} · {{ option.template_type_label }}
+                                        </option>
+                                    </select>
+                                    <p class="mt-2 text-xs text-gray-500">
+                                        {{ (findPublishedTemplateOption(linkGenerator.templateVersionID, linkGenerator.pageTemplate) || {}).template_description || '请选择一个已发布模板版本用于生成链接。' }}
+                                    </p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-3">
+                                        <button
+                                            v-if="findPublishedTemplateOption(linkGenerator.templateVersionID, linkGenerator.pageTemplate)"
+                                            @click="previewPublishedTemplate(linkGenerator.templateVersionID, linkGenerator.pageTemplate)"
+                                            type="button"
+                                            class="text-sm text-violet-600 hover:text-violet-800">
+                                            预览模板
+                                        </button>
+                                        <button
+                                            @click="openTemplateLibraryForVersion(linkGenerator.templateVersionID, linkGenerator.pageTemplate, { closeLinkDialog: true })"
+                                            type="button"
+                                            class="text-sm text-gray-600 hover:text-gray-800">
+                                            去模板库
+                                        </button>
+                                    </div>
+                                    <div class="mt-2 text-xs text-gray-500">
+                                        当前默认模板来自活动；如果想切换，建议先预览再生成链接。
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 space-y-2">
+                                <div class="text-sm font-medium text-blue-700">当前活动摘要</div>
+                                <div class="text-sm text-gray-700">{{ selectedActivityForGeneration.title || '未选择活动' }}</div>
+                                <div class="compact-note">
+                                    默认模板：{{ (findPublishedTemplateOption(selectedActivityForGeneration.default_template_version_id, selectedActivityForGeneration.page_template) || {}).template_name || selectedActivityForGeneration.page_template_label || '-' }}，
+                                    默认有效期：{{ selectedActivityForGeneration.default_expire_days || '-' }} 天，
+                                    默认提交上限：{{ selectedActivityForGeneration.default_max_submissions || '-' }} 次
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-violet-100 bg-violet-50/70 p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-sm text-violet-700 font-medium">已选用户</div>
+                                        <div class="text-xs text-violet-500 mt-1">共 {{ selectedUsersForGeneration.length }} 位</div>
+                                    </div>
+                                    <button v-if="selectedUsersForGeneration.length" @click="linkGenerator.selectedUserIds = []"
+                                        class="text-sm text-violet-600 hover:text-violet-800">
+                                        清空选择
+                                    </button>
+                                </div>
+                                <div v-if="selectedUsersForGeneration.length" class="flex flex-wrap gap-2">
+                                    <span v-for="user in selectedUsersForGeneration" :key="user.id"
+                                        class="inline-flex items-center gap-2 rounded-full bg-white border border-violet-100 px-3 py-2 text-sm text-gray-700">
+                                        <span>#{{ user.id }} {{ user.username || '未命名用户' }}</span>
+                                        <button @click="removeLinkGeneratorUser(user.id)" class="text-gray-400 hover:text-red-500">×</button>
+                                    </span>
+                                </div>
+                                <div v-else class="text-sm text-gray-500">
+                                    还没有选择用户，可以在下面搜索并勾选。
+                                </div>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div class="flex flex-col md:flex-row gap-2">
+                                    <input v-model.trim="linkGenerator.searchKeyword" @keyup.enter="searchLinkUsers" type="search"
+                                        placeholder="搜索用户ID / 用户名 / 邮箱 / 部门"
+                                        class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                    <button @click="searchLinkUsers"
+                                        class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                        搜索用户
+                                    </button>
+                                </div>
+
+                                <div class="border rounded-2xl overflow-hidden">
+                                    <div class="max-h-80 overflow-y-auto scrollbar divide-y">
+                                        <div v-if="linkGenerator.isSearching" class="px-4 py-6 text-center text-gray-500">
+                                            <i class="ri-loader-4-line animate-spin"></i> 搜索中...
+                                        </div>
+                                        <div v-else-if="!linkGenerator.searchResults.length" class="px-4 py-6 text-center text-gray-500">
+                                            没有找到匹配的用户
+                                        </div>
+                                        <label v-for="user in linkGenerator.searchResults" :key="user.id"
+                                            class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer">
+                                            <input type="checkbox" :checked="isLinkGeneratorUserSelected(user.id)"
+                                                @change="toggleLinkGeneratorUser(user)" class="mt-1">
+                                            <div class="flex-1 min-w-0">
+                                                <div class="font-medium text-gray-900">#{{ user.id }} {{ user.username }}</div>
+                                                <div class="text-sm text-gray-500 break-all">{{ user.email || '未填写邮箱' }}</div>
+                                                <div class="text-xs text-gray-400 mt-1">{{ user.department || '未填写部门' }}</div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 py-4 border-t flex justify-end gap-3">
+                            <button @click="closeLinkGenerator"
+                                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                取消
+                            </button>
+                            <button @click="submitGeneratedLinks" :disabled="linkGenerator.isSubmitting"
+                                class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-violet-300">
+                                {{ linkGenerator.isSubmitting ? '生成中...' : '生成链接' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="isActivityDetailRoute && activityWorkbench.tab === 'links' && isViewingLinkDetail"
+                    @click.self="showLinkListView"
+                    class="fixed inset-0 z-50 bg-black/45 modal-backdrop flex items-center justify-end p-4">
+                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[92vh] overflow-y-auto">
+                        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+                            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                                <div>
+                                    <button @click="showLinkListView"
+                                        class="inline-flex items-center gap-2 text-sm text-violet-600 hover:text-violet-800">
+                                        <i class="ri-arrow-left-line"></i>
+                                        返回活动链接
+                                    </button>
+                                    <h3 class="text-2xl font-semibold mt-3">链接详情</h3>
+                                    <p class="text-sm text-gray-500 mt-2 break-all">哈希：{{ linkDetail.hash }}</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <a :href="linkDetail.link" target="_blank" rel="noopener"
+                                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                        打开领取页
+                                    </a>
+                                    <button @click="deleteLink(linkDetail.hash)" :disabled="!linkDetail.can_delete"
+                                        class="px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:bg-gray-100 disabled:text-gray-400">
+                                        删除链接
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div v-if="isLoadingLinkDetail" class="py-8 text-center text-gray-500">
+                                <i class="ri-loader-4-line animate-spin"></i> 链接详情加载中...
+                            </div>
+
+                            <template v-else>
+                                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4">
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">当前状态</div>
+                                        <div class="mt-2">
+                                            <span :class="linkStatusClass(linkDetail.status_code)"
+                                                class="inline-flex px-3 py-1 rounded-full text-sm font-medium">
+                                                {{ linkDetail.status || '未知' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">已提交次数</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.submission_count }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">提交上限</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.max_submissions }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">剩余次数</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.remaining_submissions }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">有效期至</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.expires || '-' }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">页面模板</div>
+                                        <div class="mt-2">
+                                            <span
+                                                :class="linkDetail.page_template === 'lottery' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'"
+                                                class="inline-flex px-3 py-1 rounded-full text-sm font-medium">
+                                                {{ linkDetail.template_name || linkDetail.page_template_label || '手动选择页' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">所属活动</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ (linkDetail.activity || {}).title || '-' }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 xl:grid-cols-[1.2fr,1fr] gap-4">
+                                    <div class="rounded-xl border border-gray-100 p-5 space-y-3">
+                                        <h4 class="text-lg font-semibold">专属链接信息</h4>
+                                        <div class="text-sm text-gray-500">领取链接</div>
+                                        <a :href="linkDetail.link" target="_blank" rel="noopener"
+                                            class="block text-blue-600 break-all hover:underline">
+                                            {{ linkDetail.link }}
+                                        </a>
+                                        <div>
+                                            <div class="text-sm text-gray-500">页面模板</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.template_name || linkDetail.page_template_label || '手动选择页' }}</div>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                            <div>
+                                                <div class="text-sm text-gray-500">最后提交时间</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.last_submitted_at || '暂无提交' }}</div>
+                                            </div>
+                                            <div>
+                                                <div class="text-sm text-gray-500">该链接累计提交次数</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.submission_count }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 p-5 space-y-3">
+                                        <h4 class="text-lg font-semibold">关联用户与活动</h4>
+                                        <div>
+                                            <div class="text-sm text-gray-500">归属活动</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ (linkDetail.activity || {}).title || '-' }}</div>
+                                            <div class="compact-note mt-1">{{ (linkDetail.activity || {}).status_label || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">用户编号</div>
+                                            <div class="mt-1 font-medium text-gray-900">#{{ linkDetail.user.id || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">用户名</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.user.username || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">邮箱</div>
+                                            <div class="mt-1 font-medium text-gray-900 break-all">{{ linkDetail.user.email || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">部门</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.user.department || '-' }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-xl border border-violet-100 bg-violet-50/50 p-5 space-y-4">
+                                    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                                        <div>
+                                            <h4 class="text-lg font-semibold">链接设置调整</h4>
+                                            <p class="text-sm text-gray-500 mt-1">修改后立即生效，可随时暂停/恢复提交、修改模板、次数上限和截止时间。</p>
+                                        </div>
+                                        <button @click="saveLinkSettings" :disabled="isSavingLinkEdit"
+                                            class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-violet-300">
+                                            {{ isSavingLinkEdit ? '保存中...' : '保存设置' }}
+                                        </button>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">归属活动</label>
+                                            <select v-model="linkEditForm.activity_id"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                                <option value="">请选择活动</option>
+                                                <option v-for="activity in assignableActivities" :key="activity.id" :value="String(activity.id)">
+                                                    {{ activity.title }}
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <div class="text-sm text-gray-500">暂停提交</div>
+                                            <label class="mt-3 flex items-center gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.is_paused" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500">
+                                                <span>{{ linkEditForm.is_paused ? '当前已暂停该链接提交' : '当前允许该链接继续提交' }}</span>
+                                            </label>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">提交次数上限</label>
+                                            <input v-model="linkEditForm.max_submissions" type="number" min="1"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                            <div class="mt-2 text-xs text-gray-400">不能小于当前已提交次数 {{ linkDetail.submission_count }}</div>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">页面模板</label>
+                                            <select v-model.number="linkEditForm.template_version_id"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                                <option v-for="option in templateSelectOptionsByActivity(linkDetail.activity)" :key="option.template_version_id || option.template_key" :value="option.template_version_id">
+                                                    {{ option.template_name }} · {{ option.template_type_label }}
+                                                </option>
+                                            </select>
+                                            <div class="mt-2 flex flex-wrap items-center gap-3">
+                                                <div class="text-xs text-gray-400">仅支持切换到已发布模板版本。</div>
+                                                <button
+                                                    v-if="findPublishedTemplateOption(linkEditForm.template_version_id, linkEditForm.page_template)"
+                                                    @click="previewPublishedTemplate(linkEditForm.template_version_id, linkEditForm.page_template)"
+                                                    type="button"
+                                                    class="text-sm text-violet-600 hover:text-violet-800">
+                                                    预览模板
+                                                </button>
+                                                <button
+                                                    @click="openTemplateLibraryForVersion(linkEditForm.template_version_id, linkEditForm.page_template)"
+                                                    type="button"
+                                                    class="text-sm text-gray-600 hover:text-gray-800">
+                                                    去模板库
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">截止时间</label>
+                                            <input v-model="linkEditForm.expires_at" type="datetime-local"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl border border-violet-100 bg-white p-4 space-y-4">
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">钉钉信息推送</div>
+                                            <div class="mt-1 text-sm text-gray-500">
+                                                使用全局钉钉机器人配置。即使当前活动不走邮件投放，这条链接也可以单独开启点击/提交通知。
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500">
+                                                <span>启用该链接的钉钉通知</span>
+                                            </label>
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_on_first_click" :disabled="!linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
+                                                <span>首次有效点击时推送一次通知</span>
+                                            </label>
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_on_submit" :disabled="!linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
+                                                <span>每次成功提交时推送通知</span>
+                                            </label>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
+                                            <div class="rounded-lg bg-gray-50 px-3 py-3">
+                                                <div class="text-xs uppercase tracking-wide text-gray-400">首次点击通知</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.dingtalk_first_click_notified_at || '尚未发送' }}</div>
+                                            </div>
+                                            <div class="rounded-lg bg-gray-50 px-3 py-3">
+                                                <div class="text-xs uppercase tracking-wide text-gray-400">最近一次提交通知</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.dingtalk_last_submit_notified_at || '尚未发送' }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                                    <div class="px-5 py-4 border-b flex items-center justify-between gap-4">
+                                        <div>
+                                            <h4 class="text-lg font-semibold">通过该链接提交的数据</h4>
+                                            <p class="text-sm text-gray-500 mt-1">仅统计本次改造后新写入的关联提交记录。</p>
+                                        </div>
+                                        <div class="text-sm text-gray-500">累计 {{ linkDetail.submission_count }} 次提交</div>
+                                    </div>
+                                    <div class="overflow-x-auto scrollbar">
+                                        <table class="admin-table">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th class="w-[28%]">提交</th>
+                                                    <th class="w-[24%]">联系方式</th>
+                                                    <th class="w-[28%]">地址</th>
+                                                    <th class="w-[20%]">提交时间</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y">
+                                                <tr v-if="!linkDetail.submissions.length">
+                                                    <td colspan="4" class="py-8 text-center text-gray-500">
+                                                        这条链接目前还没有提交记录
+                                                    </td>
+                                                </tr>
+                                                <tr v-for="submission in linkDetail.submissions" :key="submission.id" class="align-top hover:bg-gray-50">
+                                                    <td>
+                                                        <div class="font-mono text-xs text-gray-500">#{{ submission.id }}</div>
+                                                        <div class="font-medium text-gray-900 mt-1">{{ submission.model || '-' }}</div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="font-medium text-gray-900">{{ submission.name || '-' }}</div>
+                                                        <div class="text-sm text-gray-500 mt-1">工号：{{ submission.employee_id || '-' }}</div>
+                                                        <div class="text-xs text-gray-500 mt-1">电话：{{ submission.phone || '-' }}</div>
+                                                    </td>
+                                                    <td :title="submission.address || '-'">{{ submission.address || '-' }}</td>
+                                                    <td class="text-sm text-gray-500">{{ submission.created_at || '-' }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 旧链接管理页兼容保留，主流程已迁移到活动详情页 -->
+                <div v-if="false && activeTab === 'links'" class="space-y-6">
+                    <div v-if="isViewingLinkDetail" class="space-y-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+                            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                                <div>
+                                    <button @click="showLinkListView"
+                                        class="inline-flex items-center gap-2 text-sm text-violet-600 hover:text-violet-800">
+                                        <i class="ri-arrow-left-line"></i>
+                                        返回链接列表
+                                    </button>
+                                    <h3 class="text-2xl font-semibold mt-3">链接详情</h3>
+                                    <p class="text-sm text-gray-500 mt-2 break-all">哈希：{{ linkDetail.hash }}</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <a :href="linkDetail.link" target="_blank" rel="noopener"
+                                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                        打开领取页
+                                    </a>
+                                    <button @click="deleteLink(linkDetail.hash)" :disabled="!linkDetail.can_delete"
+                                        class="px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:bg-gray-100 disabled:text-gray-400">
+                                        删除链接
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div v-if="isLoadingLinkDetail" class="py-8 text-center text-gray-500">
+                                <i class="ri-loader-4-line animate-spin"></i> 链接详情加载中...
+                            </div>
+
+                            <template v-else>
+                                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4">
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">当前状态</div>
+                                        <div class="mt-2">
+                                            <span :class="linkStatusClass(linkDetail.status_code)"
+                                                class="inline-flex px-3 py-1 rounded-full text-sm font-medium">
+                                                {{ linkDetail.status || '未知' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">已提交次数</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.submission_count }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">提交上限</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.max_submissions }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">剩余次数</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.remaining_submissions }}</div>
+                                    </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">有效期至</div>
+                                    <div class="mt-2 font-semibold text-gray-900">{{ linkDetail.expires || '-' }}</div>
+                                </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">页面模板</div>
+                                        <div class="mt-2">
+                                            <span
+                                                :class="linkDetail.page_template === 'lottery' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'"
+                                                class="inline-flex px-3 py-1 rounded-full text-sm font-medium">
+                                                {{ linkDetail.page_template_label || '手动选择页' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">所属活动</div>
+                                        <div class="mt-2 font-semibold text-gray-900">{{ (linkDetail.activity || {}).title || '-' }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 xl:grid-cols-[1.2fr,1fr] gap-4">
+                                    <div class="rounded-xl border border-gray-100 p-5 space-y-3">
+                                        <h4 class="text-lg font-semibold">专属链接信息</h4>
+                                        <div class="text-sm text-gray-500">领取链接</div>
+                                        <a :href="linkDetail.link" target="_blank" rel="noopener"
+                                            class="block text-blue-600 break-all hover:underline">
+                                            {{ linkDetail.link }}
+                                        </a>
+                                        <div>
+                                            <div class="text-sm text-gray-500">页面模板</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.page_template_label || '手动选择页' }}</div>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                            <div>
+                                                <div class="text-sm text-gray-500">最后提交时间</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.last_submitted_at || '暂无提交' }}</div>
+                                            </div>
+                                            <div>
+                                                <div class="text-sm text-gray-500">该链接累计提交次数</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.submission_count }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 p-5 space-y-3">
+                                        <h4 class="text-lg font-semibold">关联用户与活动</h4>
+                                        <div>
+                                            <div class="text-sm text-gray-500">归属活动</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ (linkDetail.activity || {}).title || '-' }}</div>
+                                            <div class="compact-note mt-1">{{ (linkDetail.activity || {}).status_label || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">用户编号</div>
+                                            <div class="mt-1 font-medium text-gray-900">#{{ linkDetail.user.id || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">用户名</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.user.username || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">邮箱</div>
+                                            <div class="mt-1 font-medium text-gray-900 break-all">{{ linkDetail.user.email || '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm text-gray-500">部门</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ linkDetail.user.department || '-' }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-xl border border-violet-100 bg-violet-50/50 p-5 space-y-4">
+                                    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                                        <div>
+                                            <h4 class="text-lg font-semibold">链接设置调整</h4>
+                                            <p class="text-sm text-gray-500 mt-1">修改后立即生效，可随时暂停/恢复提交、修改模板、次数上限和截止时间。</p>
+                                        </div>
+                                        <button @click="saveLinkSettings" :disabled="isSavingLinkEdit"
+                                            class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-violet-300">
+                                            {{ isSavingLinkEdit ? '保存中...' : '保存设置' }}
+                                        </button>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">归属活动</label>
+                                            <select v-model="linkEditForm.activity_id"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                                <option value="">请选择活动</option>
+                                                <option v-for="activity in assignableActivities" :key="activity.id" :value="String(activity.id)">
+                                                    {{ activity.title }}
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <div class="text-sm text-gray-500">暂停提交</div>
+                                            <label class="mt-3 flex items-center gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.is_paused" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500">
+                                                <span>{{ linkEditForm.is_paused ? '当前已暂停该链接提交' : '当前允许该链接继续提交' }}</span>
+                                            </label>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">提交次数上限</label>
+                                            <input v-model="linkEditForm.max_submissions" type="number" min="1"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                            <div class="mt-2 text-xs text-gray-400">不能小于当前已提交次数 {{ linkDetail.submission_count }}</div>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">页面模板</label>
+                                            <select v-model="linkEditForm.page_template"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                                <option v-for="option in linkTemplateOptions" :key="option.value" :value="option.value">
+                                                    {{ option.label }}
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="rounded-xl border border-violet-100 bg-white p-4">
+                                            <label class="block text-sm text-gray-500">截止时间</label>
+                                            <input v-model="linkEditForm.expires_at" type="datetime-local"
+                                                class="mt-3 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl border border-violet-100 bg-white p-4 space-y-4">
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">钉钉信息推送</div>
+                                            <div class="mt-1 text-sm text-gray-500">
+                                                使用全局钉钉机器人配置。即使当前活动不走邮件投放，这条链接也可以单独开启点击/提交通知。
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500">
+                                                <span>启用该链接的钉钉通知</span>
+                                            </label>
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_on_first_click" :disabled="!linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
+                                                <span>首次有效点击时推送一次通知</span>
+                                            </label>
+                                            <label class="inline-flex items-start gap-3 text-sm text-gray-700">
+                                                <input v-model="linkEditForm.dingtalk_notify_on_submit" :disabled="!linkEditForm.dingtalk_notify_enabled" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
+                                                <span>每次成功提交时推送通知</span>
+                                            </label>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
+                                            <div class="rounded-lg bg-gray-50 px-3 py-3">
+                                                <div class="text-xs uppercase tracking-wide text-gray-400">首次点击通知</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.dingtalk_first_click_notified_at || '尚未发送' }}</div>
+                                            </div>
+                                            <div class="rounded-lg bg-gray-50 px-3 py-3">
+                                                <div class="text-xs uppercase tracking-wide text-gray-400">最近一次提交通知</div>
+                                                <div class="mt-1 font-medium text-gray-900">{{ linkDetail.dingtalk_last_submit_notified_at || '尚未发送' }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                                    <div class="px-5 py-4 border-b flex items-center justify-between gap-4">
+                                        <div>
+                                            <h4 class="text-lg font-semibold">通过该链接提交的数据</h4>
+                                            <p class="text-sm text-gray-500 mt-1">仅统计本次改造后新写入的关联提交记录。</p>
+                                        </div>
+                                    <div class="text-sm text-gray-500">累计 {{ linkDetail.submission_count }} 次提交</div>
+                                    </div>
+                                    <div class="overflow-x-auto scrollbar">
+                                        <table class="admin-table">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th class="w-[28%]">提交</th>
+                                                    <th class="w-[24%]">联系方式</th>
+                                                    <th class="w-[28%]">地址</th>
+                                                    <th class="w-[20%]">提交时间</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y">
+                                                <tr v-if="!linkDetail.submissions.length">
+                                                    <td colspan="4" class="py-8 text-center text-gray-500">
+                                                        这条链接目前还没有提交记录
+                                                    </td>
+                                                </tr>
+                                                <tr v-for="submission in linkDetail.submissions" :key="submission.id" class="align-top hover:bg-gray-50">
+                                                    <td>
+                                                        <div class="font-mono text-xs text-gray-500">#{{ submission.id }}</div>
+                                                        <div class="font-medium text-gray-900 mt-1">{{ submission.model || '-' }}</div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="font-medium text-gray-900">{{ submission.name || '-' }}</div>
+                                                        <div class="text-sm text-gray-500 mt-1">工号：{{ submission.employee_id || '-' }}</div>
+                                                        <div class="text-xs text-gray-500 mt-1">电话：{{ submission.phone || '-' }}</div>
+                                                    </td>
+                                                    <td :title="submission.address || '-'">{{ submission.address || '-' }}</td>
+                                                    <td class="text-sm text-gray-500">{{ submission.created_at || '-' }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <template v-else>
+                        <div class="bg-white p-6 rounded-xl shadow-sm space-y-5">
+                            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                                <div>
+                                    <h3 class="text-xl font-semibold flex items-center">
+                                        <i class="ri-link-m mr-2"></i>专属链接管理
+                                    </h3>
+                                    <p class="text-sm text-gray-500 mt-2">
+                                        通过用户勾选生成专属链接，并按链接追踪提交次数和提交数据。
+                                    </p>
+                                </div>
+                                <button @click="openLinkGenerator({ source: 'links' })"
+                                    class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                    <i class="ri-links-line mr-2"></i>选择用户并生成链接
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">链接总数</div>
+                                    <div class="mt-2 text-3xl font-semibold text-gray-900">{{ liveGeneratedLinks.length }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">仍可提交</div>
+                                    <div class="mt-2 text-3xl font-semibold text-green-600">
+                                        {{ liveGeneratedLinks.filter(link => link.status_code === 'available').length }}
+                                    </div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">当前不可提交</div>
+                                    <div class="mt-2 text-3xl font-semibold text-amber-600">
+                                        {{ liveGeneratedLinks.filter(link => link.status_code !== 'available').length }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex items-center justify-between gap-4 mb-4">
+                                <h3 class="text-lg font-semibold flex items-center">
+                                    <i class="ri-list-check-2 mr-2"></i>已生成链接
+                                </h3>
+                                <div class="flex items-center gap-3">
+                                    <select v-model="linkListFilters.activity_id" @change="fetchLatestLinks"
+                                        class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-violet-500">
+                                        <option value="">全部活动</option>
+                                        <option v-for="activity in activities" :key="activity.id" :value="String(activity.id)">
+                                            {{ activity.title }}
+                                        </option>
+                                    </select>
+                                    <label class="inline-flex items-center gap-2 text-sm text-gray-600">
+                                        <input v-model="linkListFilters.include_deleted" @change="fetchLatestLinks" type="checkbox"
+                                            class="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500">
+                                        <span>含已删除</span>
+                                    </label>
+                                    <button @click="fetchLatestLinks"
+                                        class="px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                        刷新
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto scrollbar">
+                                <table class="admin-table links-table-compact">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="w-[14%]">关联用户</th>
+                                            <th class="w-[32%]">链接 / 模板</th>
+                                            <th class="w-[20%]">提交进度</th>
+                                            <th class="w-[20%]">有效期 / 状态</th>
+                                            <th class="w-[14%] text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                        <tr v-if="isLoadingLinks">
+                                            <td colspan="5" class="py-6 text-center text-gray-500">
+                                                <i class="ri-loader-4-line animate-spin"></i> 数据加载中...
+                                            </td>
+                                        </tr>
+                                        <tr v-else-if="!generatedLinks.length">
+                                            <td colspan="5" class="py-6 text-center text-gray-500">
+                                                暂无生成的链接
+                                            </td>
+                                        </tr>
+	                                        <tr v-for="link in generatedLinks" :key="link.hash"
+                                                :class="link.is_deleted ? 'bg-slate-50' : 'hover:bg-gray-50'">
+	                                            <td>
+                                                    <div class="font-medium text-gray-900" :title="link.user.username || '-'">
+                                                        {{ link.user.username || '-' }}
+                                                    </div>
+                                                </td>
+	                                            <td :title="link.link || link.hash">
+                                                    <div class="flex items-center gap-2 whitespace-nowrap">
+                                                        <span class="font-mono text-sm text-gray-900">{{ formatCompactLinkHash(link.hash) }}</span>
+                                                        <span class="links-inline-pill">{{ link.page_template_label || '手动选择页' }}</span>
+                                                        <template v-if="!link.is_deleted">
+                                                            <a :href="link.link" target="_blank" rel="noopener"
+                                                                class="icon-action text-blue-600 hover:bg-blue-50"
+                                                                title="打开链接">
+                                                                <i class="ri-external-link-line"></i>
+                                                            </a>
+                                                            <button @click="copyLinkUrl(link)"
+                                                                class="icon-action text-slate-600 hover:bg-slate-100"
+                                                                title="复制完整链接">
+                                                                <i class="ri-file-copy-line"></i>
+                                                            </button>
+                                                        </template>
+                                                    </div>
+                                                </td>
+	                                            <td>
+                                                    <div class="flex items-center gap-3 whitespace-nowrap text-sm">
+                                                        <span class="text-gray-900 font-medium">{{ link.submission_count }} / {{ link.max_submissions }}</span>
+                                                        <span class="text-gray-500">剩余 {{ link.remaining_submissions }}</span>
+                                                    </div>
+	                                            </td>
+	                                            <td>
+                                                    <div class="flex items-center gap-2 whitespace-nowrap">
+                                                        <span class="text-sm text-gray-700">{{ link.expires }}</span>
+                                                        <span class="status-icon-chip" :class="linkStatusClass(link.status_code)" :title="link.status">
+                                                            <i :class="[linkStatusIcon(link.status_code), linkStatusIconClass(link.status_code)]"></i>
+                                                        </span>
+                                                        <span class="text-sm font-medium text-gray-900">{{ link.status }}</span>
+                                                    </div>
+                                                </td>
+	                                            <td>
+                                                    <div v-if="canManageLink(link)" class="flex items-center justify-center gap-1.5">
+                                                        <button @click="openLinkDetail(link.hash)"
+                                                            class="icon-action text-blue-600 hover:bg-blue-50"
+                                                            title="查看详情或修改">
+                                                            <i class="ri-settings-4-line"></i>
+                                                        </button>
+                                                        <button @click="toggleLinkPause(link)"
+                                                            class="icon-action"
+                                                            :class="link.is_paused ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'"
+                                                            :title="link.is_paused ? '恢复提交' : '暂停提交'">
+                                                            <i :class="link.is_paused ? 'ri-play-circle-line' : 'ri-pause-circle-line'"></i>
+                                                        </button>
+                                                        <button @click="deleteLink(link.hash)" :disabled="!link.can_delete"
+                                                            class="icon-action text-red-600 hover:bg-red-50 disabled:text-gray-300 disabled:hover:bg-transparent"
+                                                            title="删除链接">
+                                                            <i class="ri-delete-bin-line"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div v-else class="compact-note text-center">
+                                                        仅查看
+                                                    </div>
+	                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+

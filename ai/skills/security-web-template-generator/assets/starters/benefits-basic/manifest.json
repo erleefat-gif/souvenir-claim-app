@@ -1,0 +1,9 @@
+{
+  "template_key": "starter-benefits-basic",
+  "name": "Starter Benefits Basic",
+  "description": "福利选择页起手骨架。",
+  "template_type": "benefits",
+  "runtime_mode": "standard",
+  "entry_html": "index.html",
+  "supported_runtime_version": 1
+}

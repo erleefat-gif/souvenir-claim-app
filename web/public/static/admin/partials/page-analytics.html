@@ -1,0 +1,439 @@
+	                <div v-if="activeTab === 'analytics'" class="console-page console-page--analytics space-y-6">
+                        <div class="page-hero p-6 space-y-5">
+                            <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+                                <div>
+                                    <div class="page-hero__eyebrow">Threat Analytics</div>
+                                    <h3 class="text-xl font-semibold">访问与转化分析</h3>
+                                </div>
+                                <div class="shell-status-strip">
+                                    <span class="shell-status-chip shell-status-chip--context">
+                                        <i class="ri-pulse-line"></i>
+                                        访问 {{ accessAnalyticsOverview.funnel.page_view_devices || 0 }}
+                                    </span>
+                                    <span class="shell-status-chip">
+                                        <i class="ri-send-plane-line"></i>
+                                        提交 {{ accessAnalyticsOverview.funnel.submit_success_devices || 0 }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+	                    <div class="command-deck p-6 space-y-5">
+                            <div class="section-head">
+                                <div>
+                                    <div class="section-head__eyebrow">Analytics Filter</div>
+                                    <div class="section-head__title">筛选与结论入口</div>
+                                </div>
+                            </div>
+	                        <div class="command-toolbar">
+                                <div class="command-toolbar__primary grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_240px_auto] gap-4 items-end">
+	                            <div class="flex-1">
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">链接 Hash</label>
+	                                <input v-model.trim="accessAnalyticsFilters.linkHash" @keyup.enter="loadAccessAnalyticsLinks(true)" type="search"
+	                                    placeholder="输入完整或部分 link_hash"
+	                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+	                            </div>
+                                <div class="xl:w-56">
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">所属活动</label>
+                                    <select v-model="accessAnalyticsFilters.activity_id"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                        <option value="">全部活动</option>
+                                        <option v-for="activity in activities" :key="activity.id" :value="String(activity.id)">
+                                            {{ activity.title }}
+                                        </option>
+                                    </select>
+                                </div>
+	                            <div class="flex gap-2 flex-wrap">
+	                                <button @click="loadAccessAnalyticsLinks(true)"
+	                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+	                                    查询
+	                                </button>
+	                                <button @click="resetAccessAnalyticsFilters"
+	                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+	                                    重置
+	                                </button>
+                                    <button @click="accessAnalyticsAdvancedFiltersOpen = !accessAnalyticsAdvancedFiltersOpen"
+                                        class="px-4 py-2 bg-white text-gray-700 rounded-lg border hover:bg-gray-50">
+                                        <i :class="accessAnalyticsAdvancedFiltersOpen ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" class="mr-1"></i>
+                                        高级筛选
+                                        <span v-if="accessAnalyticsAdvancedFilterCount" class="ml-1 text-xs text-blue-600">({{ accessAnalyticsAdvancedFilterCount }})</span>
+                                    </button>
+	                            </div>
+                                </div>
+                                <div v-show="accessAnalyticsAdvancedFiltersOpen"
+                                    class="command-toolbar__advanced grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+	                            <div class="xl:w-56">
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">页面模板</label>
+	                                <select v-model="accessAnalyticsFilters.pageTemplate"
+	                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+	                                    <option value="">全部模板</option>
+	                                    <option v-for="option in linkTemplateOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+	                                </select>
+	                            </div>
+                                <div class="xl:w-56">
+                                    <label class="block text-sm font-medium text-gray-600 mb-2">流量范围</label>
+                                    <select v-model="accessAnalyticsFilters.delivery_scope"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                        <option value="">全部流量</option>
+                                        <option value="delivery_only">仅邮件投放流量</option>
+                                    </select>
+                                </div>
+	                            <div class="xl:w-44">
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">开始日期</label>
+	                                <input v-model="accessAnalyticsFilters.dateFrom" type="date"
+	                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+	                            </div>
+	                            <div class="xl:w-44">
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">结束日期</label>
+	                                <input v-model="accessAnalyticsFilters.dateTo" type="date"
+	                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+	                            </div>
+                                </div>
+	                        </div>
+
+	                    </div>
+
+                        <div class="console-panel p-6 space-y-5">
+                            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                                <div>
+                                    <div class="text-lg font-semibold text-gray-900">活动漏斗概览</div>
+                                </div>
+                                <div class="text-sm text-gray-500">
+                                    访问事件数 {{ accessAnalyticsOverview.funnel.page_view_events || 0 }} / 填写事件数 {{ accessAnalyticsOverview.funnel.form_start_events || 0 }} / 提交事件数 {{ accessAnalyticsOverview.funnel.submit_success_events || 0 }}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div class="grid grid-cols-2 xl:grid-cols-3 gap-4">
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">访问设备</div>
+                                        <div class="mt-2 text-2xl font-semibold text-gray-900">{{ accessAnalyticsOverview.funnel.page_view_devices || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">开始填写</div>
+                                        <div class="mt-2 text-2xl font-semibold text-amber-600">{{ accessAnalyticsOverview.funnel.form_start_devices || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">提交成功</div>
+                                        <div class="mt-2 text-2xl font-semibold text-blue-600">{{ accessAnalyticsOverview.funnel.submit_success_devices || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">访问转填写</div>
+                                        <div class="mt-2 text-2xl font-semibold text-emerald-600">
+                                            {{ accessAnalyticsRate(accessAnalyticsOverview.funnel.form_start_devices, accessAnalyticsOverview.funnel.page_view_devices) }}
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">填写转提交</div>
+                                        <div class="mt-2 text-2xl font-semibold text-violet-600">
+                                            {{ accessAnalyticsRate(accessAnalyticsOverview.funnel.submit_success_devices, accessAnalyticsOverview.funnel.form_start_devices) }}
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">访问转提交</div>
+                                        <div class="mt-2 text-2xl font-semibold text-sky-600">
+                                            {{ accessAnalyticsRate(accessAnalyticsOverview.funnel.submit_success_devices, accessAnalyticsOverview.funnel.page_view_devices) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 overflow-hidden">
+                                    <div class="px-5 py-4 border-b bg-gray-50">
+                                        <div class="font-semibold text-gray-900">转化漏斗</div>
+                                    </div>
+                                    <div class="p-4">
+                                        <canvas ref="funnelChart" height="250"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                <div class="rounded-xl border border-gray-100 overflow-hidden">
+                                    <div class="px-5 py-4 border-b bg-gray-50">
+                                        <div class="font-semibold text-gray-900">按天趋势</div>
+                                    </div>
+                                    <div class="p-4">
+                                        <canvas ref="trendChart" height="250"></canvas>
+                                    </div>
+                                    <div class="overflow-x-auto scrollbar">
+                                        <table class="admin-table">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th>日期</th>
+                                                    <th>访问</th>
+                                                    <th>填写</th>
+                                                    <th>提交</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y">
+                                                <tr v-if="!accessAnalyticsOverview.daily_trend.length">
+                                                    <td colspan="4" class="py-6 text-center text-gray-500">暂无趋势数据</td>
+                                                </tr>
+                                                <tr v-for="item in accessAnalyticsOverview.daily_trend" :key="item.date">
+                                                    <td class="text-sm text-gray-700">{{ item.date || '-' }}</td>
+                                                    <td>{{ item.page_view_count || 0 }}</td>
+                                                    <td>{{ item.form_start_count || 0 }}</td>
+                                                    <td class="text-blue-600 font-medium">{{ item.submit_success_count || 0 }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 gap-6">
+                                    <div class="rounded-xl border border-gray-100 overflow-hidden">
+                                        <div class="px-5 py-4 border-b bg-gray-50">
+                                            <div class="font-semibold text-gray-900">模板分布</div>
+                                        </div>
+                                        <div class="p-4">
+                                            <canvas ref="templateChart" height="200"></canvas>
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl border border-gray-100 overflow-hidden">
+                                        <div class="px-5 py-4 border-b bg-gray-50">
+                                            <div class="font-semibold text-gray-900">链接分布</div>
+                                        </div>
+                                        <div class="overflow-x-auto scrollbar">
+                                            <table class="admin-table">
+                                                <thead class="bg-gray-50">
+                                                    <tr>
+                                                        <th>链接 Hash</th>
+                                                        <th>模板</th>
+                                                        <th>访问</th>
+                                                        <th>提交</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y">
+                                                    <tr v-if="!accessAnalyticsOverview.link_breakdown.length">
+                                                        <td colspan="4" class="py-6 text-center text-gray-500">暂无链接分布数据</td>
+                                                    </tr>
+                                                    <tr v-for="item in accessAnalyticsOverview.link_breakdown.slice(0, 5)" :key="item.link_hash">
+                                                        <td class="font-mono text-sm text-gray-700">{{ formatCompactLinkHash(item.link_hash) }}</td>
+                                                        <td>{{ item.page_template_label || '-' }}</td>
+                                                        <td>{{ item.page_view_devices || 0 }}</td>
+                                                        <td class="text-blue-600 font-medium">{{ item.submit_success_devices || 0 }}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+	                    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6">
+	                            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                                <div class="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                    <div>
+                                        <div class="text-lg font-semibold text-gray-900">链接聚合列表</div>
+                                        <div class="text-sm text-gray-500 mt-1">
+                                        显示 {{ accessAnalyticsPageStart }} - {{ accessAnalyticsPageEnd }} 条，共 {{ accessAnalyticsPagination.total }} 条
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 px-6 py-3 border-b bg-gray-50">
+                                    <div class="text-sm text-gray-500">排序：</div>
+                                    <button @click="sortAccessAnalyticsLinks('access_count')" :class="accessAnalyticsSortField === 'access_count' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-700'" class="px-3 py-1 rounded-lg text-sm border">
+                                        访问次数
+                                    </button>
+                                    <button @click="sortAccessAnalyticsLinks('submission_count')" :class="accessAnalyticsSortField === 'submission_count' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-700'" class="px-3 py-1 rounded-lg text-sm border">
+                                        提交次数
+                                    </button>
+                                    <button @click="sortAccessAnalyticsLinks('last_accessed_at')" :class="accessAnalyticsSortField === 'last_accessed_at' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-700'" class="px-3 py-1 rounded-lg text-sm border">
+                                        最近访问
+                                    </button>
+                                    <div class="ml-auto text-sm text-gray-500" v-if="accessAnalyticsHasActiveFilters">
+                                        当前已按筛选条件统计
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto scrollbar">
+                                <table class="admin-table compact-data-table analytics-links-table">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th>链接 Hash</th>
+                                            <th>链接ID</th>
+                                            <th>模板</th>
+                                            <th>活动</th>
+                                            <th>关联对象</th>
+                                            <th class="text-center">访问次数</th>
+                                            <th class="text-center">提交次数</th>
+                                            <th class="text-center">去重IP</th>
+                                            <th class="text-center">去重设备</th>
+                                            <th>最近访问日期</th>
+                                            <th>最近访问时间</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                        <tr v-if="isLoadingAccessAnalyticsLinks">
+                                            <td colspan="11" class="py-8 text-center text-gray-500">
+                                                <i class="ri-loader-4-line animate-spin"></i> 访问分析加载中...
+                                            </td>
+                                        </tr>
+                                        <tr v-else-if="!accessAnalyticsLinks.length">
+                                            <td colspan="11" class="py-8 text-center text-gray-500">
+                                                {{ accessAnalyticsHasActiveFilters ? '当前筛选条件下没有链接数据' : '暂无访问分析数据' }}
+                                            </td>
+                                        </tr>
+                                    <tr v-for="link in accessAnalyticsLinks" :key="link.hash"
+                                        @click="selectAccessAnalyticsLink(link.hash)"
+                                        :class="selectedAccessAnalyticsHash === link.hash ? 'analytics-links-table__row--active' : 'hover:bg-gray-50'"
+                                        class="align-top cursor-pointer transition-all duration-200">
+                                        <td class="font-mono text-sm text-gray-600">{{ link.hash }}</td>
+                                        <td>#{{ link.id }}</td>
+                                        <td>{{ link.page_template_label || '-' }}</td>
+                                        <td>{{ (link.activity || {}).title || '默认活动' }}</td>
+                                        <td :title="formatUserSummary(link.user)">{{ formatUserSummary(link.user) }}</td>
+                                        <td class="text-center font-medium">{{ link.access_count || 0 }}</td>
+                                        <td class="text-center text-blue-600 font-medium">{{ link.submission_count || 0 }}</td>
+                                        <td class="text-center">{{ link.unique_ip_count || 0 }}</td>
+                                        <td class="text-center">{{ link.unique_device_count || 0 }}</td>
+                                        <td>{{ link.last_accessed_at ? link.last_accessed_at.split(' ')[0] : '-' }}</td>
+                                        <td>{{ link.last_accessed_at ? link.last_accessed_at.split(' ').slice(1).join(' ') : '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+	                            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-6 py-4 border-t">
+	                                <div class="text-sm text-gray-500">
+	                                    当前页每页 {{ accessAnalyticsPagination.pageSize }} 条
+	                                </div>
+	                                <div class="flex items-center gap-2">
+	                                    <button @click="prevAccessAnalyticsPage" :disabled="accessAnalyticsPagination.current === 1"
+	                                        class="px-3 py-1.5 border rounded-lg hover:bg-gray-50 disabled:opacity-50">
+	                                        上一页
+	                                    </button>
+	                                    <span class="text-sm text-gray-500">第 {{ accessAnalyticsPagination.current }} 页</span>
+	                                    <button @click="nextAccessAnalyticsPage"
+	                                        :disabled="accessAnalyticsPagination.current * accessAnalyticsPagination.pageSize >= accessAnalyticsPagination.total"
+	                                        class="px-3 py-1.5 border rounded-lg hover:bg-gray-50 disabled:opacity-50">
+	                                        下一页
+	                                    </button>
+	                                </div>
+	                            </div>
+	                        </div>
+
+	                        <div class="space-y-6">
+	                            <div class="bg-white p-6 rounded-xl shadow-sm space-y-5">
+	                                <div class="flex items-start justify-between gap-4">
+	                                    <div>
+	                                        <div class="text-lg font-semibold text-gray-900">链接明细</div>
+	                                    </div>
+	                                    <div v-if="isLoadingAccessAnalyticsDetail" class="text-sm text-gray-500">
+	                                        <i class="ri-loader-4-line animate-spin"></i> 加载中
+	                                    </div>
+	                                </div>
+
+	                                <div v-if="!hasSelectedAccessAnalyticsLink" class="py-8 text-center text-gray-500">
+	                                    请先从左侧选择一条链接
+	                                </div>
+
+	                                <template v-else>
+	                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-3">
+	                                        <div class="font-mono text-sm text-gray-900 break-all">{{ accessAnalyticsCurrentLink.hash }}</div>
+                                            <div class="table-chip-row">
+                                                <span class="table-chip table-chip--accent">{{ accessAnalyticsCurrentLink.page_template_label || '-' }}</span>
+                                                <span class="table-chip">{{ (accessAnalyticsCurrentLink.activity || {}).title || '-' }}</span>
+                                                <span class="table-chip table-chip--muted" :title="formatUserSummary(accessAnalyticsCurrentLink.user)">{{ formatUserSummary(accessAnalyticsCurrentLink.user) }}</span>
+                                                <span class="table-chip table-chip--muted">{{ accessAnalyticsCurrentLink.last_accessed_at || '-' }}</span>
+                                                <span class="table-chip">#{{ accessAnalyticsCurrentLink.id || '-' }}</span>
+                                            </div>
+	                                    </div>
+
+	                                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+	                                        <div class="rounded-xl border border-gray-100 p-4">
+	                                            <div class="text-sm text-gray-500">访问次数</div>
+	                                            <div class="mt-2 text-2xl font-semibold text-gray-900">{{ accessAnalyticsCurrentLink.access_count || 0 }}</div>
+	                                        </div>
+	                                        <div class="rounded-xl border border-gray-100 p-4">
+	                                            <div class="text-sm text-gray-500">提交次数</div>
+	                                            <div class="mt-2 text-2xl font-semibold text-blue-600">{{ accessAnalyticsCurrentLink.submission_count || 0 }}</div>
+	                                        </div>
+	                                        <div class="rounded-xl border border-gray-100 p-4">
+	                                            <div class="text-sm text-gray-500">去重 IP</div>
+	                                            <div class="mt-2 text-2xl font-semibold text-emerald-600">{{ accessAnalyticsCurrentLink.unique_ip_count || 0 }}</div>
+	                                        </div>
+	                                        <div class="rounded-xl border border-gray-100 p-4">
+	                                            <div class="text-sm text-gray-500">去重设备</div>
+	                                            <div class="mt-2 text-2xl font-semibold text-violet-600">{{ accessAnalyticsCurrentLink.unique_device_count || 0 }}</div>
+	                                        </div>
+	                                    </div>
+	                                </template>
+	                            </div>
+
+	                            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+	                                <div class="px-6 py-4 border-b">
+	                                    <div class="text-lg font-semibold text-gray-900">IP 访问明细</div>
+	                                </div>
+	                                <div class="overflow-x-auto scrollbar">
+	                                    <table class="admin-table">
+	                                        <thead class="bg-gray-50">
+	                                            <tr>
+	                                                <th class="w-[34%]">IP</th>
+	                                                <th class="w-[18%]">访问次数</th>
+	                                                <th class="w-[18%]">去重设备</th>
+	                                                <th class="w-[30%]">最近访问</th>
+	                                            </tr>
+	                                        </thead>
+	                                        <tbody class="divide-y">
+	                                            <tr v-if="isLoadingAccessAnalyticsIPList">
+	                                                <td colspan="4" class="py-6 text-center text-gray-500">
+	                                                    <i class="ri-loader-4-line animate-spin"></i> IP 明细加载中...
+	                                                </td>
+	                                            </tr>
+	                                            <tr v-else-if="!accessAnalyticsIPList.length">
+	                                                <td colspan="4" class="py-6 text-center text-gray-500">暂无 IP 访问数据</td>
+	                                            </tr>
+	                                            <tr v-for="item in accessAnalyticsIPList" :key="item.client_ip" class="align-top hover:bg-gray-50">
+	                                                <td class="font-mono text-sm text-gray-700">{{ item.client_ip || '-' }}</td>
+	                                                <td>{{ item.access_count || 0 }}</td>
+	                                                <td>{{ item.unique_device_count || 0 }}</td>
+	                                                <td class="text-sm text-gray-500">{{ item.last_accessed_at || '-' }}</td>
+	                                            </tr>
+	                                        </tbody>
+	                                    </table>
+	                                </div>
+	                            </div>
+
+	                            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+	                                <div class="px-6 py-4 border-b">
+	                                    <div class="text-lg font-semibold text-gray-900">设备访问明细</div>
+	                                </div>
+	                                <div class="overflow-x-auto scrollbar">
+	                                    <table class="admin-table">
+	                                        <thead class="bg-gray-50">
+	                                            <tr>
+	                                                <th>设备</th>
+	                                                <th>设备类型</th>
+	                                                <th>浏览器</th>
+	                                                <th>系统</th>
+	                                                <th>访问次数</th>
+	                                                <th>提交次数</th>
+	                                                <th>去重IP</th>
+	                                                <th>最近访问</th>
+	                                            </tr>
+	                                        </thead>
+	                                        <tbody class="divide-y">
+	                                            <tr v-if="isLoadingAccessAnalyticsDeviceList">
+	                                                <td colspan="8" class="py-6 text-center text-gray-500">
+	                                                    <i class="ri-loader-4-line animate-spin"></i> 设备明细加载中...
+	                                                </td>
+	                                            </tr>
+	                                            <tr v-else-if="!accessAnalyticsDeviceList.length">
+	                                                <td colspan="8" class="py-6 text-center text-gray-500">暂无设备访问数据</td>
+	                                            </tr>
+	                                            <tr v-for="item in accessAnalyticsDeviceList" :key="item.device_id" class="align-top hover:bg-gray-50">
+	                                                <td class="font-mono text-sm text-gray-700">{{ formatAnalyticsDeviceCode(item) }}</td>
+	                                                <td>{{ formatDeviceType(item.device_type) }}</td>
+	                                                <td>{{ formatClientDimension(item.browser) }}</td>
+	                                                <td>{{ formatClientDimension(item.os) }}</td>
+	                                                <td>{{ item.access_count || 0 }}</td>
+	                                                <td class="text-blue-600 font-medium">{{ item.submission_count || 0 }}</td>
+	                                                <td>{{ item.unique_ip_count || 0 }}</td>
+	                                                <td class="text-sm text-gray-500">{{ item.last_accessed_at || '-' }}</td>
+	                                            </tr>
+	                                        </tbody>
+	                                    </table>
+	                                </div>
+	                            </div>
+	                        </div>
+	                    </div>

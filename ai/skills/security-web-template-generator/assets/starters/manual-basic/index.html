@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starter Manual</title>
+  <style>
+    body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f7fb; color: #0f172a; }
+    .page { max-width: 920px; margin: 0 auto; padding: 48px 20px 72px; }
+    .hero { background: #fff; border-radius: 24px; padding: 36px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); }
+    h1 { margin: 0 0 12px; font-size: 32px; }
+    p { margin: 0; line-height: 1.7; }
+    .content { margin-top: 24px; display: grid; gap: 20px; }
+    .panel { background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.06); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1 data-sca-text="page-title">页面标题</h1>
+      <p data-sca-text="page-subtitle">页面副标题</p>
+      <p style="margin-top: 12px; color: #475569;" data-sca-text="activity-description">活动说明</p>
+    </section>
+    <section class="content">
+      <div class="panel" data-sca-slot="interactive-root"></div>
+      <div class="panel" data-sca-slot="status-root"></div>
+    </section>
+    <p style="margin-top: 20px; text-align: center; color: #64748b;" data-sca-text="footer-note">页脚说明</p>
+  </div>
+</body>
+</html>

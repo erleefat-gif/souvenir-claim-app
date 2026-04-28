@@ -1,0 +1,9 @@
+{
+  "template_key": "starter-lottery-basic",
+  "name": "Starter Lottery Basic",
+  "description": "抽奖页起手骨架。",
+  "template_type": "lottery",
+  "runtime_mode": "standard",
+  "entry_html": "index.html",
+  "supported_runtime_version": 1
+}

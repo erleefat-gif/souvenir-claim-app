@@ -1,0 +1,9 @@
+{
+  "template_key": "starter-weak-check-basic",
+  "name": "Starter Weak Check Basic",
+  "description": "弱口令确认页起手骨架。",
+  "template_type": "weak-password-check",
+  "runtime_mode": "standard",
+  "entry_html": "index.html",
+  "supported_runtime_version": 1
+}

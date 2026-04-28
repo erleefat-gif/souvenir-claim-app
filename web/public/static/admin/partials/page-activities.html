@@ -1,0 +1,1172 @@
+                <div v-if="activeTab === 'activities'" class="console-page console-page--activities space-y-6">
+                    <div v-if="!isActivityDetailRoute" class="page-hero p-6 space-y-6">
+                        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                            <div>
+                                <div class="page-hero__eyebrow">Activity Command</div>
+                                <h3 class="text-xl font-semibold flex items-center">
+                                    <i class="ri-calendar-event-line mr-2"></i>活动管理
+                                </h3>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button @click="loadActivities"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                    刷新
+                                </button>
+                                <button @click="openActivityCreate"
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                    <i class="ri-add-line mr-2"></i>新增活动
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="console-metrics-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">活动总数</div>
+                                <div class="mt-2 text-3xl font-semibold text-gray-900">{{ activityStats.total }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">已发布活动</div>
+                                <div class="mt-2 text-3xl font-semibold text-emerald-600">{{ activityStats.published }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">活动链接数</div>
+                                <div class="mt-2 text-3xl font-semibold text-blue-600">{{ activityStats.links }}</div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                <div class="text-sm text-gray-500">活动提交数</div>
+                                <div class="mt-2 text-3xl font-semibold text-violet-600">{{ activityStats.submissions }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="!isActivityDetailRoute" class="console-panel overflow-hidden">
+                        <div class="px-6 py-4 border-b flex items-center justify-between gap-4">
+                            <div>
+                                <div class="text-lg font-semibold text-gray-900">活动列表</div>
+                            </div>
+                            <div class="text-sm text-gray-500">
+                                草稿 {{ activityStats.draft }} / 下线 {{ activityStats.offline }} / 归档 {{ activityStats.archived }}
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto scrollbar">
+                            <table class="admin-table activities-table">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="w-[18%]">活动名称</th>
+                                        <th class="w-[10%]">发布状态</th>
+                                        <th class="w-[12%]">发布时间</th>
+                                        <th class="w-[14%]">默认模板名称</th>
+                                        <th class="w-[8%]">有效期（天）</th>
+                                        <th class="w-[8%]">提交上限</th>
+                                        <th class="w-[16%]">开放时间</th>
+                                        <th class="w-[12%]">数据概览</th>
+                                        <th class="w-[12%] text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y">
+                                    <tr v-if="isLoadingActivities">
+                                        <td colspan="9" class="py-6 text-center text-gray-500">
+                                            <i class="ri-loader-4-line animate-spin"></i> 活动加载中...
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="!activities.length">
+                                        <td colspan="9" class="py-6 text-center text-gray-500">
+                                            暂无活动数据
+                                        </td>
+                                    </tr>
+                                    <tr v-for="activity in activities" :key="activity.id" class="hover:bg-gray-50 align-top">
+                                        <td :title="activity.title">{{ activity.title }}</td>
+                                        <td>
+                                            <span :class="activityStatusClass(activity)"
+                                                class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium">
+                                                {{ activity.status_label || '草稿' }}
+                                            </span>
+                                        </td>
+                                        <td>{{ activity.created_at || '-' }}</td>
+                                        <td :title="activity.template_name || activity.page_template_label || '-'">
+                                            {{ activity.template_name || activity.page_template_label || '-' }}
+                                        </td>
+                                        <td>{{ activity.default_expire_days || 0 }}</td>
+                                        <td>{{ activity.default_max_submissions || 0 }}</td>
+                                        <td :title="formatActivityWindow(activity)">{{ formatActivityWindow(activity) }}</td>
+                                        <td>
+                                            <div class="table-chip-row">
+                                                <span class="table-chip">链 {{ activity.link_count || 0 }}</span>
+                                                <span class="table-chip">提交 {{ activity.submission_count || 0 }}</span>
+                                                <span class="table-chip table-chip--muted">访问 {{ activity.access_count || 0 }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center justify-center">
+                                                <button @click="openActivityWorkbench(activity)"
+                                                    class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                                                    title="进入活动详情">
+                                                    <i class="ri-arrow-right-line"></i>
+                                                    <span>进入活动</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div v-if="isActivityDetailRoute" class="console-page console-page--activity-detail space-y-6">
+                        <div class="activity-hero p-6 space-y-5">
+                            <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+                                <div>
+                                    <button @click="closeActivityWorkbench"
+                                        class="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800">
+                                        <i class="ri-arrow-left-line"></i>
+                                        返回活动列表
+                                    </button>
+                                    <div class="text-sm text-gray-500 mt-4">
+                                        活动 / {{ activityWorkbench.activity.title || '未命名活动' }} / {{ currentActivityWorkbenchTabLabel }}
+                                    </div>
+                                    <h3 class="text-2xl font-semibold text-gray-900 mt-2">{{ activityWorkbench.activity.title || '当前活动' }}</h3>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button @click="openActivityEdit(activityWorkbench.activity)"
+                                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                        编辑活动
+                                    </button>
+                                    <button @click="openLinkGenerator({ source: 'links', activityId: activityWorkbench.activity.id })"
+                                        class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                        生成链接
+                                    </button>
+                                    <button @click="openActivitySubmissions(activityWorkbench.activity)"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                        查看提交
+                                    </button>
+                                    <button @click="openActivityAnalytics(activityWorkbench.activity)"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                        查看分析
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="activity-meta-strip">
+                                <span class="activity-meta-pill">
+                                    <i class="ri-flag-line"></i>
+                                    {{ activityWorkbench.activity.status_label || '未设置状态' }}
+                                </span>
+                                <span class="activity-meta-pill">
+                                    <i class="ri-layout-4-line"></i>
+                                    {{ activityWorkbench.activity.template_name || activityWorkbench.activity.page_template_label || '未指定模板' }}
+                                </span>
+                                <span class="activity-meta-pill">
+                                    <i class="ri-time-line"></i>
+                                    {{ formatActivityWindow(activityWorkbench.activity) }}
+                                </span>
+                                <span class="activity-meta-pill">
+                                    <i class="ri-links-line"></i>
+                                    链接 {{ activityWorkbench.activity.link_count || 0 }}
+                                </span>
+                                <span class="activity-meta-pill">
+                                    <i class="ri-inbox-archive-line"></i>
+                                    提交 {{ activityWorkbench.activity.submission_count || 0 }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2 sticky top-4 z-10">
+                                <button v-for="tab in activityWorkbenchTabOptions" :key="tab.value"
+                                    @click="navigateToActivitySection(activityWorkbench.activity.id, tab.value)"
+                                    :class="activityWorkbench.tab === tab.value ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border'"
+                                    class="px-4 py-2 rounded-lg text-sm">
+                                    {{ tab.label }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'basic'" class="space-y-6">
+                            <div class="console-subsection">
+                                <div class="console-subsection__body space-y-5">
+                                    <div class="section-head">
+                                        <div>
+                                            <div class="section-head__eyebrow">Activity Skeleton</div>
+                                            <div class="section-head__title">活动骨架</div>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                                        <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                            <div class="text-sm text-gray-500">当前状态</div>
+                                            <div class="mt-2">
+                                                <span :class="activityStatusClass(activityWorkbench.activity)"
+                                                    class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                                    {{ activityWorkbench.activity.status_label || '-' }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                            <div class="text-sm text-gray-500">默认模板</div>
+                                            <div class="mt-2 text-lg font-semibold text-gray-900">{{ activityWorkbench.activity.template_name || activityWorkbench.activity.page_template_label || '-' }}</div>
+                                            <div class="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
+                                                <span class="inline-flex px-2.5 py-1 rounded-full bg-white border">
+                                                    {{ templateTypeLabel(activityWorkbench.activity.template_type || activityWorkbench.activity.page_template) || '-' }}
+                                                </span>
+                                                <span class="inline-flex px-2.5 py-1 rounded-full bg-white border">
+                                                    {{ templateSourceDisplay(activityWorkbench.activity.template_source_type) }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-3 flex flex-wrap gap-2">
+                                                <button
+                                                    v-if="findPublishedTemplateOption(activityWorkbench.activity.default_template_version_id, activityWorkbench.activity.page_template)"
+                                                    @click="previewPublishedTemplate(activityWorkbench.activity.default_template_version_id, activityWorkbench.activity.page_template)"
+                                                    class="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm">
+                                                    预览模板
+                                                </button>
+                                                <button
+                                                    @click="openTemplateLibraryForVersion(activityWorkbench.activity.default_template_version_id, activityWorkbench.activity.page_template)"
+                                                    class="px-3 py-1.5 rounded-lg bg-white text-gray-700 border hover:bg-gray-50 text-sm">
+                                                    查看模板库
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                            <div class="text-sm text-gray-500">默认有效期</div>
+                                            <div class="mt-2 text-lg font-semibold text-gray-900">{{ activityWorkbench.activity.default_expire_days || 0 }} 天</div>
+                                        </div>
+                                        <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                            <div class="text-sm text-gray-500">默认提交上限</div>
+                                            <div class="mt-2 text-lg font-semibold text-gray-900">{{ activityWorkbench.activity.default_max_submissions || 0 }} 次</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="console-subsection">
+                                <div class="console-subsection__body space-y-4">
+                                    <div class="section-head">
+                                        <div>
+                                            <div class="section-head__eyebrow">Runtime Context</div>
+                                            <div class="section-head__title">默认模板与规则</div>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-white p-5 space-y-3">
+                                        <div class="text-base text-gray-900">{{ formatActivityWindow(activityWorkbench.activity) }}</div>
+                                        <div v-if="activityWorkbench.activity.description" class="text-sm text-gray-500">{{ activityWorkbench.activity.description }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'form'" class="space-y-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div class="px-6 py-4 border-b flex items-start justify-between gap-4">
+                                    <div>
+                                        <h3 class="text-lg font-semibold">配置活动表单</h3>
+                                    </div>
+                                    <button @click="navigateToActivitySection(activityWorkbench.activity.id, 'basic')"
+                                        class="text-sm text-gray-500 hover:text-gray-700">
+                                        返回基础信息
+                                    </button>
+                                </div>
+
+                                <div class="p-6">
+                                    <div v-if="isLoadingActivityForm" class="py-10 text-center text-gray-500">
+                                        <i class="ri-loader-4-line animate-spin"></i> 活动表单加载中...
+                                    </div>
+
+                                    <template v-else>
+                                        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.9fr)] gap-6">
+                                            <div class="space-y-6">
+                                                <div class="rounded-2xl border border-gray-100 bg-gray-50 p-5 space-y-4">
+                                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        <div class="form-field-container">
+                                                            <label class="form-field-label">表单标题</label>
+                                                            <input v-model="activityFormConfig.title" type="text"
+                                                                class="form-input">
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-sm font-medium text-gray-600 mb-2">字段数量</label>
+                                                            <div class="px-4 py-2 rounded-lg bg-white border text-gray-700">
+                                                                {{ activityFormConfig.fields.length }} 个字段
+                                                            </div>
+                                                        </div>
+                                                        <div class="md:col-span-2 form-field-container">
+                                                            <label class="form-field-label">表单说明</label>
+                                                            <textarea v-model="activityFormConfig.description" rows="3"
+                                                                class="form-input"></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-2">
+                                                        <button @click="addActivityFormField('text')"
+                                                            class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
+                                                            <i class="ri-add-line mr-1"></i>新增字段
+                                                        </button>
+                                                        <button @click="addActivityFormField('static_text')"
+                                                            class="px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                                            新增说明文案
+                                                        </button>
+                                                    </div>
+                                                    <div class="space-y-2">
+                                                        <div class="text-sm font-medium text-gray-600">常用字段预设</div>
+                                                        <div class="flex flex-wrap gap-2">
+                                                            <button v-for="preset in activityFormFieldPresetOptions" :key="preset.key"
+                                                                @click="addActivityPresetField(preset.key)"
+                                                                class="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-emerald-200 bg-white text-sm text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50">
+                                                                <i class="ri-magic-line"></i>
+                                                                <span>{{ preset.label }}</span>
+                                                                <span class="text-xs text-emerald-500">{{ preset.description }}</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="space-y-4">
+                                                    <div v-if="!activityFormConfig.fields.length" class="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">
+                                                        暂无字段，点击“新增字段”开始配置。
+                                                    </div>
+
+                                                    <div v-for="(field, index) in activityFormConfig.fields" :key="`${field.id || 'new'}-${index}`"
+                                                        class="rounded-2xl border border-gray-100 bg-white p-5 space-y-4 shadow-sm">
+                                                        <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3">
+                                                            <div>
+                                                                <div class="text-sm font-medium text-gray-900">
+                                                                    字段 {{ index + 1 }} · {{ field.label || field.field_key || '未命名字段' }}
+                                                                </div>
+                                                                <div class="text-xs text-gray-500 mt-1">
+                                                                    {{ field.field_key || '请填写字段标识' }} / {{ getActivityFormFieldTypeLabel(field.field_type) }}
+                                                                </div>
+                                                                <div class="flex flex-wrap gap-2 mt-2">
+                                                                    <span v-for="badge in activityFormFieldBadges(field)" :key="badge.label"
+                                                                        :class="['inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', badge.className]">
+                                                                        {{ badge.label }}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="flex flex-wrap items-center gap-2">
+                                                                <button @click="moveActivityFormField(index, -1)" :disabled="index === 0"
+                                                                    class="icon-action text-gray-500 hover:bg-gray-100 disabled:opacity-40" title="上移">
+                                                                    <i class="ri-arrow-up-line"></i>
+                                                                </button>
+                                                                <button @click="moveActivityFormField(index, 1)" :disabled="index === activityFormConfig.fields.length - 1"
+                                                                    class="icon-action text-gray-500 hover:bg-gray-100 disabled:opacity-40" title="下移">
+                                                                    <i class="ri-arrow-down-line"></i>
+                                                                </button>
+                                                                <button @click="duplicateActivityFormField(index)"
+                                                                    class="icon-action text-emerald-600 hover:bg-emerald-50" title="复制字段">
+                                                                    <i class="ri-file-copy-line"></i>
+                                                                </button>
+                                                                <button @click="removeActivityFormField(index)"
+                                                                    class="icon-action text-red-600 hover:bg-red-50" title="删除字段">
+                                                                    <i class="ri-delete-bin-line"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">字段标识</label>
+                                                                <input v-model.trim="field.field_key" type="text" placeholder="例如：name"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">字段类型</label>
+                                                                <select v-model="field.field_type"
+                                                                    class="form-input">
+                                                                    <option v-for="option in activityFormFieldTypeOptions" :key="option.value" :value="option.value">
+                                                                        {{ option.label }}
+                                                                    </option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">字段标签</label>
+                                                                <input v-model.trim="field.label" type="text" placeholder="例如：姓名"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="flex items-center gap-4 pt-8">
+                                                                <label class="inline-flex items-center gap-2 text-sm text-gray-600">
+                                                                    <input v-model="field.required" type="checkbox" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                                                    必填
+                                                                </label>
+                                                                <label class="inline-flex items-center gap-2 text-sm text-gray-600">
+                                                                    <input v-model="field.enabled" type="checkbox" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                                                    启用
+                                                                </label>
+                                                            </div>
+                                                            <div class="md:col-span-2 form-field-container">
+                                                                <label class="form-field-label">占位提示</label>
+                                                                <input v-model.trim="field.placeholder" type="text" placeholder="输入框提示文案"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="md:col-span-2 form-field-container">
+                                                                <label class="form-field-label">帮助说明</label>
+                                                                <input v-model.trim="field.help_text" type="text" placeholder="显示在字段下方的补充说明"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="md:col-span-2 form-field-container">
+                                                                <label class="form-field-label">默认值</label>
+                                                                <input v-model.trim="field.default_value" type="text" placeholder="可选，默认填充值"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="md:col-span-2 form-field-container" v-if="['single_select', 'multi_select', 'select'].includes(field.field_type)">
+                                                                <label class="form-field-label">选项配置</label>
+                                                                <textarea v-model="field.options_text" rows="4"
+                                                                    placeholder="每行一个选项，格式：显示文案|提交值"
+                                                                    class="form-input"></textarea>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 pt-2 border-t">
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">最小长度</label>
+                                                                <input v-model="field.validation_rules.min_length" type="number" min="0"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">最大长度</label>
+                                                                <input v-model="field.validation_rules.max_length" type="number" min="0"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="md:col-span-2 form-field-container" v-if="!['multi_select', 'agreement', 'static_text'].includes(field.field_type)">
+                                                                <label class="form-field-label">正则校验</label>
+                                                                <input v-model.trim="field.validation_rules.pattern" type="text" placeholder="可选，例如：^1[3-9]\\d{9}$"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container" v-if="field.field_type === 'multi_select'">
+                                                                <label class="form-field-label">最少选择</label>
+                                                                <input v-model="field.validation_rules.min_selections" type="number" min="0"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container" v-if="field.field_type === 'multi_select'">
+                                                                <label class="form-field-label">最多选择</label>
+                                                                <input v-model="field.validation_rules.max_selections" type="number" min="0"
+                                                                    class="form-input">
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 pt-2 border-t">
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">显示条件字段</label>
+                                                                <input v-model.trim="field.condition_field_key" type="text" placeholder="例如：benefit_level"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">条件操作符</label>
+                                                                <select v-model="field.condition_operator"
+                                                                    class="form-input">
+                                                                    <option value="eq">等于</option>
+                                                                    <option value="neq">不等于</option>
+                                                                    <option value="contains">包含</option>
+                                                                    <option value="in">属于</option>
+                                                                    <option value="not_in">不属于</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">条件值</label>
+                                                                <input v-model.trim="field.condition_value" type="text" placeholder="单个条件值"
+                                                                    class="form-input">
+                                                            </div>
+                                                            <div class="form-field-container">
+                                                                <label class="form-field-label">条件值列表</label>
+                                                                <textarea v-model="field.condition_values_text" rows="3" placeholder="多值条件时每行一个"
+                                                                    class="form-input"></textarea>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <aside class="space-y-4">
+                                                <div class="rounded-2xl border border-gray-100 bg-gray-50 p-5">
+                                                    <h4 class="text-base font-semibold text-gray-900">预览</h4>
+                                                    <div class="mt-4 flex flex-wrap gap-2">
+                                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white border text-xs text-gray-600">
+                                                            字段 {{ activityFormConfig.fields.length }}
+                                                        </span>
+                                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white border text-xs text-gray-600">
+                                                            必填 {{ activityFormConfig.fields.filter((field) => field.required && field.field_type !== 'static_text').length }}
+                                                        </span>
+                                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white border text-xs text-gray-600">
+                                                            条件字段 {{ activityFormConfig.fields.filter((field) => field.condition_field_key).length }}
+                                                        </span>
+                                                    </div>
+                                                    <div class="space-y-3 mt-4">
+                                                        <div v-if="!activityFormConfig.fields.length" class="text-sm text-gray-400">
+                                                            暂无字段预览
+                                                        </div>
+                                                        <div v-for="(field, index) in activityFormConfig.fields" :key="`preview-inline-${index}`"
+                                                            class="rounded-xl border border-gray-200 bg-white p-4">
+                                                            <div class="flex items-start justify-between gap-3">
+                                                                <div>
+                                                                    <div class="font-medium text-gray-900">{{ field.label || field.field_key || '未命名字段' }}</div>
+                                                                    <div class="text-xs text-gray-500 mt-1">{{ field.field_key || '请填写字段标识' }}</div>
+                                                                </div>
+                                                                <span class="inline-flex px-2 py-1 rounded-full bg-gray-100 text-xs text-gray-600">
+                                                                    {{ getActivityFormFieldTypeLabel(field.field_type) }}
+                                                                </span>
+                                                            </div>
+                                                            <div class="flex flex-wrap gap-2 mt-3">
+                                                                <span v-for="badge in activityFormFieldBadges(field)" :key="`preview-inline-${badge.label}`"
+                                                                    :class="['inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', badge.className]">
+                                                                    {{ badge.label }}
+                                                                </span>
+                                                            </div>
+                                                            <div class="mt-3">
+                                                                <div v-if="field.field_type === 'static_text'" class="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-600 leading-6">
+                                                                    {{ activityFormPreviewPlaceholder(field) }}
+                                                                </div>
+                                                                <label v-else class="block">
+                                                                    <div class="text-sm text-gray-700 mb-2">
+                                                                        {{ field.label || field.field_key || '未命名字段' }}
+                                                                        <span v-if="field.required" class="text-rose-500">*</span>
+                                                                    </div>
+                                                                    <textarea v-if="field.field_type === 'textarea'" disabled rows="3" :value="activityFormPreviewPlaceholder(field)"
+                                                                        class="w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm text-gray-400 resize-none"></textarea>
+                                                                    <div v-else-if="['single_select', 'multi_select', 'select'].includes(field.field_type)" class="flex flex-wrap gap-2">
+                                                                        <span v-for="option in activityFormPreviewOptions(field)" :key="`${field.field_key}-${option.value}`"
+                                                                            class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-xs text-emerald-700 border border-emerald-100">
+                                                                            {{ option.label }}
+                                                                        </span>
+                                                                        <span v-if="!activityFormPreviewOptions(field).length" class="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-xs text-gray-500">
+                                                                            请先配置选项
+                                                                        </span>
+                                                                    </div>
+                                                                    <div v-else-if="field.field_type === 'agreement'" class="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                                                                        <input type="checkbox" disabled>
+                                                                        <span>{{ activityFormPreviewPlaceholder(field) }}</span>
+                                                                    </div>
+                                                                    <input v-else disabled type="text" :value="activityFormPreviewPlaceholder(field)"
+                                                                        class="w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm text-gray-400">
+                                                                </label>
+                                                            </div>
+                                                            <div v-if="field.help_text" class="text-xs text-gray-500 mt-3">{{ field.help_text }}</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </aside>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="px-6 py-4 border-t flex justify-end gap-3 bg-white">
+                                    <button @click="saveActivityFormConfig" :disabled="isLoadingActivityForm || isSavingActivityForm"
+                                        class="form-submit-btn bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                        <i v-if="isSavingActivityForm" class="ri-loader-4-line animate-spin"></i>
+                                        <i v-else class="ri-save-line"></i>
+                                        {{ isSavingActivityForm ? '保存中...' : '保存表单' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'delivery'" class="space-y-6">
+                            <div class="console-subsection">
+                                <div class="console-subsection__body space-y-5">
+                                <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+                                    <div>
+                                        <div class="section-head__eyebrow">Delivery Console</div>
+                                        <div class="section-head__title">邮件投放</div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button @click="loadActivityDelivery(activityWorkbench.activity.id)"
+                                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                            刷新
+                                        </button>
+                                        <button @click="sendActivityDeliveryBatch"
+                                            :disabled="isLoadingActivityDelivery || isSendingActivityDelivery"
+                                            class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                            {{ isSendingActivityDelivery ? '创建中...' : '立即批量发送' }}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 xl:grid-cols-3 2xl:grid-cols-9 gap-4">
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">应发送人数</div>
+                                        <div class="mt-2 text-2xl font-semibold text-gray-900">{{ activityDeliverySummary.planned_total || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">发送成功</div>
+                                        <div class="mt-2 text-2xl font-semibold text-emerald-600">{{ activityDeliverySummary.success_total || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">发送失败</div>
+                                        <div class="mt-2 text-2xl font-semibold text-red-600">{{ activityDeliverySummary.failed_total || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">已点击人数</div>
+                                        <div class="mt-2 text-2xl font-semibold text-blue-600">{{ activityDeliverySummary.clicked_recipients || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">点击总次数</div>
+                                        <div class="mt-2 text-2xl font-semibold text-sky-600">{{ activityDeliverySummary.click_total || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">已提交人数</div>
+                                        <div class="mt-2 text-2xl font-semibold text-violet-600">{{ activityDeliverySummary.submitted_recipients || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">提交总次数</div>
+                                        <div class="mt-2 text-2xl font-semibold text-fuchsia-600">{{ activityDeliverySummary.submit_total || 0 }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">点击率</div>
+                                        <div class="mt-2 text-2xl font-semibold text-blue-600">{{ formatPercent(activityDeliverySummary.click_rate || activityDeliveryComputedClickRate) }}</div>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                        <div class="text-sm text-gray-500">提交率</div>
+                                        <div class="mt-2 text-2xl font-semibold text-violet-600">{{ formatPercent(activityDeliverySummary.submit_rate || activityDeliveryComputedSubmitRate) }}</div>
+                                    </div>
+                                </div>
+                                </div>
+                            </div>
+
+                                <div class="console-subsection">
+                                    <div class="console-subsection__body space-y-5">
+                                    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                                        <div>
+                                            <div class="section-head__eyebrow">Recipients</div>
+                                            <div class="section-head__title">投放对象</div>
+                                        </div>
+                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                            <div class="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2">
+                                                <div class="text-gray-500">总对象</div>
+                                                <div class="mt-1 font-semibold text-gray-900">{{ activityDeliveryRecipientSummary.total || 0 }}</div>
+                                            </div>
+                                            <div class="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2">
+                                                <div class="text-gray-500">手动新增</div>
+                                                <div class="mt-1 font-semibold text-slate-900">{{ activityDeliveryRecipientSummary.manual_total || 0 }}</div>
+                                            </div>
+                                            <div class="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2">
+                                                <div class="text-gray-500">全局用户</div>
+                                                <div class="mt-1 font-semibold text-blue-700">{{ activityDeliveryRecipientSummary.imported_total || 0 }}</div>
+                                            </div>
+                                            <div class="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2">
+                                                <div class="text-gray-500">历史回填</div>
+                                                <div class="mt-1 font-semibold text-amber-700">{{ activityDeliveryRecipientSummary.legacy_total || 0 }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)] gap-6">
+                                        <div class="space-y-4">
+                                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                                <div class="flex items-center justify-between gap-3">
+                                                    <div>
+                                                        <div class="text-sm font-semibold text-gray-900">投放对象列表</div>
+                                                    </div>
+                                                    <button @click="loadActivityDeliveryRecipients(activityWorkbench.activity.id)"
+                                                        class="px-3 py-2 bg-white border rounded-lg text-gray-700 hover:bg-gray-50">
+                                                        刷新名单
+                                                    </button>
+                                                </div>
+                                                <div class="overflow-x-auto scrollbar mt-4">
+                                                    <table class="admin-table compact-data-table activity-delivery-recipient-table">
+                                                        <thead class="bg-white">
+                                                            <tr>
+                                                                <th>姓名</th>
+                                                                <th>部门</th>
+                                                                <th>邮箱</th>
+                                                                <th>来源</th>
+                                                                <th>唯一链接</th>
+                                                                <th>链接状态</th>
+                                                                <th>点击次数</th>
+                                                                <th>提交次数</th>
+                                                                <th class="text-center">操作</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody class="divide-y">
+                                                            <tr v-if="isLoadingActivityDeliveryRecipients">
+                                                                <td colspan="9" class="py-6 text-center text-gray-500">
+                                                                    <i class="ri-loader-4-line animate-spin"></i> 投放对象加载中...
+                                                                </td>
+                                                            </tr>
+                                                            <tr v-else-if="!activityDeliveryRecipients.length">
+                                                                <td colspan="9" class="py-6 text-center text-gray-500">当前活动还没有投放对象</td>
+                                                            </tr>
+                                                            <tr v-for="recipient in activityDeliveryRecipients" :key="recipient.id">
+                                                                <td>{{ recipient.name || '-' }}</td>
+                                                                <td>{{ recipient.department || '-' }}</td>
+                                                                <td :title="recipient.email || '-'">{{ recipient.email || '-' }}</td>
+                                                                <td>{{ recipient.source_label || recipient.source_type || '-' }}</td>
+                                                                <td class="font-mono text-sm text-gray-600">{{ formatCompactLinkHash(recipient.hash) }}</td>
+                                                                <td>
+                                                                    <span :class="linkStatusClass(recipient.status_code)"
+                                                                        class="inline-flex items-center px-2.5 py-1 rounded-full text-sm font-medium">
+                                                                        <i :class="linkStatusIcon(recipient.status_code)" class="mr-1"></i>
+                                                                        {{ recipient.status || '-' }}
+                                                                    </span>
+                                                                </td>
+                                                                <td>{{ recipient.latest_click_count || 0 }}</td>
+                                                                <td>{{ recipient.latest_submit_count || 0 }}</td>
+                                                                <td class="text-center">
+                                                                    <div class="inline-flex items-center justify-center gap-1">
+                                                                        <button @click="copyText(recipient.link, '唯一链接已复制')" title="复制链接"
+                                                                            class="icon-action-button text-blue-600 hover:bg-blue-50">
+                                                                            <i class="ri-file-copy-line"></i>
+                                                                        </button>
+                                                                        <button @click="openExternalLink(recipient.link)" title="打开链接"
+                                                                            class="icon-action-button text-emerald-600 hover:bg-emerald-50">
+                                                                            <i class="ri-external-link-line"></i>
+                                                                        </button>
+                                                                        <button @click="regenerateActivityDeliveryRecipientLink(recipient)"
+                                                                            :disabled="isActivityDeliveryRecipientBusy(recipient.id)"
+                                                                            title="重新生成链接"
+                                                                            class="icon-action-button text-violet-600 hover:bg-violet-50 disabled:text-gray-300 disabled:cursor-not-allowed">
+                                                                            <i class="ri-refresh-line"></i>
+                                                                        </button>
+                                                                        <button @click="removeActivityDeliveryRecipient(recipient)"
+                                                                            :disabled="isActivityDeliveryRecipientBusy(recipient.id)"
+                                                                            title="移除对象"
+                                                                            class="icon-action-button text-red-600 hover:bg-red-50 disabled:text-gray-300 disabled:cursor-not-allowed">
+                                                                            <i class="ri-delete-bin-line"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="space-y-4">
+                                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-5 space-y-4">
+                                                <div>
+                                                    <div class="text-base font-semibold text-gray-900">手动新增</div>
+                                                </div>
+                                                <input v-model.trim="activityDeliveryManualRecipient.email" type="email" placeholder="邮箱地址"
+                                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                                <input v-model.trim="activityDeliveryManualRecipient.name" type="text" placeholder="姓名"
+                                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                                <input v-model.trim="activityDeliveryManualRecipient.department" type="text" placeholder="部门"
+                                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                                <button @click="saveActivityDeliveryManualRecipient"
+                                                    :disabled="isSavingActivityDeliveryManualRecipient"
+                                                    class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                                    {{ isSavingActivityDeliveryManualRecipient ? '保存中...' : '新增对象并生成链接' }}
+                                                </button>
+                                            </div>
+
+                                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-5 space-y-4">
+                                                <div>
+                                                    <div class="text-base font-semibold text-gray-900">批量粘贴</div>
+                                                </div>
+                                                <textarea v-model="activityDeliveryBulkContent" rows="6"
+                                                    placeholder="zhangsan@example.com,张三,安全运营部"
+                                                    class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"></textarea>
+                                                <button @click="importActivityDeliveryBulkRecipients"
+                                                    :disabled="isSavingActivityDeliveryBulkRecipients"
+                                                    class="w-full px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                                    {{ isSavingActivityDeliveryBulkRecipients ? '导入中...' : '批量导入投放对象' }}
+                                                </button>
+                                                <div v-if="activityDeliveryBulkResult" class="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                                                    新增 {{ activityDeliveryBulkResult.created_count || 0 }}，复用 {{ activityDeliveryBulkResult.reused_count || 0 }}，错误 {{ activityDeliveryBulkResult.error_count || 0 }}
+                                                </div>
+                                                <div v-if="activityDeliveryBulkResult && Array.isArray(activityDeliveryBulkResult.errors) && activityDeliveryBulkResult.errors.length"
+                                                    class="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700 space-y-1">
+                                                    <div v-for="item in activityDeliveryBulkResult.errors.slice(0, 5)" :key="`${item.line}-${item.content}`">
+                                                        第 {{ item.line }} 行：{{ item.message }}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="rounded-xl border border-gray-100 bg-gray-50 p-5 space-y-4">
+                                                <div>
+                                                    <div class="text-base font-semibold text-gray-900">从全局用户加入</div>
+                                                </div>
+                                                <div class="flex gap-2">
+                                                    <input v-model.trim="activityDeliveryUserSearchKeyword" type="text" placeholder="搜索用户名 / 邮箱 / 部门"
+                                                        class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                                    <button @click="searchActivityDeliveryUsers"
+                                                        :disabled="isSearchingActivityDeliveryUsers"
+                                                        class="px-4 py-2 bg-white border rounded-lg text-gray-700 hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed">
+                                                        {{ isSearchingActivityDeliveryUsers ? '搜索中...' : '搜索' }}
+                                                    </button>
+                                                </div>
+                                                <div class="max-h-56 overflow-y-auto rounded-lg border border-gray-200 bg-white divide-y">
+                                                    <div v-if="!activityDeliveryUserResults.length" class="px-4 py-6 text-sm text-gray-500 text-center">
+                                                        暂无搜索结果，可直接点击“搜索”查看最近导入的用户。
+                                                    </div>
+                                                    <label v-for="user in activityDeliveryUserResults" :key="user.id"
+                                                        class="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50">
+                                                        <input type="checkbox"
+                                                            :checked="isActivityDeliveryImportedUserSelected(user.id)"
+                                                            @change="toggleActivityDeliveryImportedUser(user)"
+                                                            class="mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                        <div class="min-w-0">
+                                                            <div class="text-sm font-medium text-gray-900">{{ user.username || `用户 #${user.id}` }}</div>
+                                                            <div class="compact-note mt-1">{{ user.email || '-' }}</div>
+                                                            <div class="compact-note mt-1">{{ user.department || '-' }}</div>
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                                <button @click="addSelectedImportedUsersToActivityDelivery"
+                                                    :disabled="isAddingActivityDeliveryImportedUsers"
+                                                    class="w-full px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                                    {{ isAddingActivityDeliveryImportedUsers ? '加入中...' : '加入当前活动投放名单' }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)] gap-6">
+                                    <div class="console-subsection">
+                                        <div class="console-subsection__body space-y-4">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <div>
+                                                <div class="section-head__eyebrow">Mail Template</div>
+                                                <div class="section-head__title">邮件模板</div>
+                                            </div>
+                                            <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                                                <input v-model="activityDeliveryConfig.enabled" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                <span>启用邮件投放</span>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-600 mb-2">邮件主题模板</label>
+                                            <input v-model="activityDeliveryConfig.subject_template" type="text"
+                                                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-600 mb-2">HTML 正文模板</label>
+                                            <textarea v-model="activityDeliveryConfig.html_template" rows="12"
+                                                class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"></textarea>
+                                        </div>
+                                        <div class="flex justify-end">
+                                            <button @click="saveActivityDelivery"
+                                                :disabled="isSavingActivityDelivery"
+                                                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                                {{ isSavingActivityDelivery ? '保存中...' : '保存投放配置' }}
+                                            </button>
+                                        </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-4">
+                                        <div class="rounded-xl border border-gray-100 bg-gray-50 p-5">
+                                            <div class="text-base font-semibold text-gray-900">变量说明</div>
+                                            <div class="mt-4 flex flex-wrap gap-2">
+                                                <span v-for="token in activityDeliveryTemplateVariables" :key="token"
+                                                    class="inline-flex items-center px-3 py-1 rounded-full bg-white border text-xs text-gray-700 font-mono">
+                                                    {{ token }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="console-subsection">
+                                            <div class="console-subsection__body space-y-4">
+                                            <div>
+                                                <div class="section-head__eyebrow">Send Control</div>
+                                                <div class="section-head__title">发送控制</div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-600 mb-2">测试收件邮箱</label>
+                                                <input v-model.trim="activityDeliveryTestRecipient" type="email"
+                                                    placeholder="example@company.com"
+                                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                            </div>
+                                            <div class="grid grid-cols-2 gap-3">
+                                                <div class="rounded-lg border border-gray-200 bg-white p-4">
+                                                    <div class="text-sm text-gray-500">点击率</div>
+                                                    <div class="mt-2 text-xl font-semibold text-blue-600">{{ formatPercent(activityDeliverySummary.click_rate) }}</div>
+                                                </div>
+                                                <div class="rounded-lg border border-gray-200 bg-white p-4">
+                                                    <div class="text-sm text-gray-500">提交率</div>
+                                                    <div class="mt-2 text-xl font-semibold text-violet-600">{{ formatPercent(activityDeliverySummary.submit_rate) }}</div>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-wrap gap-2">
+                                                <button @click="testActivityDeliveryEmail"
+                                                    :disabled="isTestingActivityDelivery"
+                                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:bg-gray-200 disabled:cursor-not-allowed">
+                                                    {{ isTestingActivityDelivery ? '发送中...' : '发送测试邮件' }}
+                                                </button>
+                                                <button @click="navigateToConfigSection('delivery')"
+                                                    class="px-4 py-2 bg-white border rounded-lg text-gray-700 hover:bg-gray-50">
+                                                    前往全局 SMTP 配置
+                                                </button>
+                                                <button @click="navigateToConfigSection('notifications')"
+                                                    class="px-4 py-2 bg-white border rounded-lg text-gray-700 hover:bg-gray-50">
+                                                    前往钉钉通知配置
+                                                </button>
+                                            </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            <div class="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-6">
+                                <div class="console-subsection">
+                                    <div class="console-subsection__body space-y-4">
+                                    <div class="flex items-center justify-between gap-4">
+                                        <div>
+                                            <div class="section-head__eyebrow">Batches</div>
+                                            <div class="section-head__title">发送批次</div>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto scrollbar">
+                                        <table class="admin-table compact-data-table activity-delivery-batch-table">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th>批次ID</th>
+                                                    <th>创建人</th>
+                                                    <th>状态</th>
+                                                    <th>成功</th>
+                                                    <th>失败</th>
+                                                    <th>跳过</th>
+                                                    <th>待发</th>
+                                                    <th>创建时间</th>
+                                                    <th>完成时间</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y">
+                                                <tr v-if="!activityDeliveryBatches.length">
+                                                    <td colspan="9" class="py-6 text-center text-gray-500">暂无投放批次</td>
+                                                </tr>
+                                                <tr v-for="batch in activityDeliveryBatches" :key="batch.id"
+                                                    @click="selectActivityDeliveryBatch(batch.id)"
+                                                    class="cursor-pointer hover:bg-gray-50"
+                                                    :class="String(selectedActivityDeliveryBatchId) === String(batch.id) ? 'bg-blue-50' : ''">
+                                                    <td class="font-mono text-sm text-gray-600">#{{ batch.id }}</td>
+                                                    <td>{{ batch.created_by_name || '系统' }}</td>
+                                                    <td>
+                                                        <span :class="deliveryBatchStatusClass(batch.status)"
+                                                            class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                                            {{ batch.status_label || batch.status || '-' }}
+                                                        </span>
+                                                    </td>
+                                                    <td>{{ batch.success_total || 0 }}</td>
+                                                    <td>{{ batch.failed_total || 0 }}</td>
+                                                    <td>{{ batch.skipped_total || 0 }}</td>
+                                                    <td>{{ batch.queued_total || 0 }}</td>
+                                                    <td>{{ batch.created_at || '-' }}</td>
+                                                    <td>{{ batch.finished_at || '处理中' }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    </div>
+                                </div>
+
+                                <div class="console-subsection">
+                                    <div class="console-subsection__body space-y-4">
+                                    <div class="flex items-center justify-between gap-4">
+                                        <div>
+                                            <div class="section-head__eyebrow">Results</div>
+                                            <div class="section-head__title">发送明细</div>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto scrollbar">
+                                        <table class="admin-table compact-data-table activity-delivery-items-table">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th>对象</th>
+                                                    <th>链接</th>
+                                                    <th>邮箱</th>
+                                                    <th>发送状态</th>
+                                                    <th>发送时间</th>
+                                                    <th>点击次数</th>
+                                                    <th>提交次数</th>
+                                                    <th>说明</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y">
+                                                <tr v-if="!activityDeliveryItems.length">
+                                                    <td colspan="8" class="py-6 text-center text-gray-500">暂无发送明细</td>
+                                                </tr>
+                                                <tr v-for="item in activityDeliveryItems" :key="item.id">
+                                                    <td>{{ item.user_name || '未命名用户' }}</td>
+                                                    <td class="font-mono text-sm text-gray-600">{{ formatCompactLinkHash(item.link_hash) }}</td>
+                                                    <td :title="item.recipient_email || '-'">{{ item.recipient_email || '-' }}</td>
+                                                    <td>
+                                                        <span :class="deliveryItemStatusClass(item.send_status)"
+                                                            class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                                            {{ item.send_status_label || item.send_status || '-' }}
+                                                        </span>
+                                                    </td>
+                                                    <td>{{ item.sent_at || '-' }}</td>
+                                                    <td>{{ item.click_count || 0 }}</td>
+                                                    <td>{{ item.submit_count || 0 }}</td>
+                                                    <td>
+                                                        <div class="table-secondary table-secondary--two-line">{{ item.error_message || item.subject_rendered || '-' }}</div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'links'" class="space-y-4">
+                            <div class="bg-white p-6 rounded-xl shadow-sm">
+                                <div class="flex items-center justify-between gap-4">
+                                    <div>
+                                        <div class="text-lg font-semibold text-gray-900">活动链接</div>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button @click="fetchLatestLinksForActivity(activityWorkbench.activity.id)"
+                                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">刷新</button>
+                                        <button @click="openLinkGenerator({ source: 'links', activityId: activityWorkbench.activity.id })"
+                                            class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">生成链接</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                                <div class="overflow-x-auto scrollbar">
+                                    <table class="admin-table compact-data-table links-table-compact activity-workbench-links-table">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th>用户名</th>
+                                                <th>链接 Hash</th>
+                                                <th>模板</th>
+                                                <th>已提交</th>
+                                                <th>提交上限</th>
+                                                <th>剩余次数</th>
+                                                <th>状态</th>
+                                                <th class="text-center">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y">
+                                            <tr v-if="isLoadingLinks">
+                                                <td colspan="8" class="py-6 text-center text-gray-500">
+                                                    <i class="ri-loader-4-line animate-spin"></i> 链接加载中...
+                                                </td>
+                                            </tr>
+                                            <tr v-else-if="!activityWorkbenchLinks.length">
+                                                <td colspan="8" class="py-6 text-center text-gray-500">当前活动还没有链接</td>
+                                            </tr>
+                                            <tr v-for="link in activityWorkbenchLinks" :key="link.hash" class="hover:bg-gray-50">
+                                                <td>{{ (link.user || {}).username || '-' }}</td>
+                                                <td class="font-mono text-sm text-gray-600">{{ formatCompactLinkHash(link.hash) }}</td>
+                                                <td>{{ link.template_name || link.page_template_label || '-' }}</td>
+                                                <td>{{ link.submission_count || 0 }}</td>
+                                                <td>{{ link.max_submissions || 0 }}</td>
+                                                <td>{{ Math.max((link.max_submissions || 0) - (link.submission_count || 0), 0) }}</td>
+                                                <td>
+                                                    <span class="table-chip">{{ link.status || '-' }}</span>
+                                                </td>
+                                                <td>
+                                                    <div class="flex items-center justify-center gap-2">
+                                                        <button @click="toggleLinkPause(link)"
+                                                            class="icon-action"
+                                                            :class="link.is_paused ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'">
+                                                            <i :class="link.is_paused ? 'ri-play-circle-line' : 'ri-pause-circle-line'"></i>
+                                                        </button>
+                                                        <button @click="openLinkDetail(link.hash)"
+                                                            class="icon-action text-blue-600 hover:bg-blue-50">
+                                                            <i class="ri-settings-4-line"></i>
+                                                        </button>
+                                                        <button @click="deleteLink(link.hash)"
+                                                            class="icon-action text-red-600 hover:bg-red-50"
+                                                            :disabled="!link.can_delete">
+                                                            <i class="ri-delete-bin-line"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'plugins'" class="space-y-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <div class="text-lg font-semibold text-gray-900">活动插件</div>
+                                </div>
+                                <button @click="navigateToConfigSection('prizes')"
+                                    class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                    打开奖池资产管理
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div v-for="module in activityWorkbench.modules" :key="module.module_key"
+                                    class="rounded-xl border border-gray-100 bg-white p-5 space-y-4">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div>
+                                            <div class="font-semibold text-gray-900">{{ module.module_label }}</div>
+                                            <div class="compact-note mt-1">{{ module.module_key }}</div>
+                                        </div>
+                                        <span :class="module.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'"
+                                            class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                            {{ module.enabled ? '已启用' : '已停用' }}
+                                        </span>
+                                    </div>
+                                    <button @click="toggleActivityModule(module)"
+                                        class="w-full px-4 py-2 rounded-lg"
+                                        :class="module.enabled ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'">
+                                        {{ module.enabled ? '停用模块' : '启用模块' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activityWorkbench.tab === 'data'" class="space-y-4">
+                            <div class="flex flex-wrap gap-2">
+                                <button @click="openActivitySubmissions(activityWorkbench.activity)"
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                    查看提交工作台
+                                </button>
+                                <button @click="openActivityAnalytics(activityWorkbench.activity)"
+                                    class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                    查看活动分析
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">总提交</div>
+                                    <div class="mt-2 text-2xl font-semibold text-gray-900">{{ activityWorkbench.insights.workflow.total || 0 }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">待处理</div>
+                                    <div class="mt-2 text-2xl font-semibold text-blue-600">{{ activityWorkbench.insights.workflow.new_count || 0 }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">处理中</div>
+                                    <div class="mt-2 text-2xl font-semibold text-amber-600">{{ activityWorkbench.insights.workflow.processing_count || 0 }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">已完成</div>
+                                    <div class="mt-2 text-2xl font-semibold text-emerald-600">{{ activityWorkbench.insights.workflow.completed_count || 0 }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                                    <div class="text-sm text-gray-500">平均处理时长</div>
+                                    <div class="mt-2 text-2xl font-semibold text-violet-600">{{ Number(activityWorkbench.insights.workflow.avg_process_hours || 0).toFixed(1) }}h</div>
+                                </div>
+                            </div>
+                            <div class="rounded-xl border border-gray-100 overflow-hidden bg-white">
+                                <div class="px-5 py-4 border-b bg-gray-50">
+                                    <div class="font-semibold text-gray-900">字段完成率</div>
+                                </div>
+                                <div class="overflow-x-auto scrollbar">
+                                    <table class="admin-table">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th>字段</th>
+                                                <th>类型</th>
+                                                <th>完成数</th>
+                                                <th>完成率</th>
+                                                <th>高频值</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y">
+                                            <tr v-if="activityWorkbench.isLoadingInsights">
+                                                <td colspan="5" class="py-6 text-center text-gray-500">
+                                                    <i class="ri-loader-4-line animate-spin"></i> 洞察加载中...
+                                                </td>
+                                            </tr>
+                                            <tr v-else-if="!(activityWorkbench.insights.field_completion || []).length">
+                                                <td colspan="5" class="py-6 text-center text-gray-500">暂无字段洞察数据</td>
+                                            </tr>
+                                            <tr v-for="field in activityWorkbench.insights.field_completion" :key="field.field_key">
+                                                <td>{{ field.label || field.field_key }}</td>
+                                                <td>{{ field.field_type || '-' }}</td>
+                                                <td>{{ field.completed_count || 0 }} / {{ field.total_submissions || 0 }}</td>
+                                                <td>{{ Number(field.completion_rate || 0).toFixed(1) }}%</td>
+                                                <td>{{ ((field.value_breakdown || []).slice(0, 2).map(item => `${item.value} (${item.count})`)).join('，') || '-' }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>

@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>省中心假期福利意向提交</title>
+  <script src="/static/js/vue.global.prod.js"></script>
+  <script src="/static/js/runtime-config.js"></script>
+  <script src="/static/js/runtime-config.override.js"></script>
+  <script src="/static/js/secure-submit.js"></script>
+  <script src="/static/js/dynamic-form.js"></script>
+  <script>
+    window.__CLIENT_ANALYTICS_PAGE__ = {
+      pageTemplate: "benefits",
+      pageStage: "claim",
+    };
+  </script>
+  <script src="/static/js/client-analytics.js"></script>
+  <style>
+    :root {
+      --page-bg-start: #eff6ff;
+      --page-bg-end: #f3f4f6;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --text-main: #1f2937;
+      --text-soft: #4b5563;
+      --text-dim: #6b7280;
+      --primary: #2563eb;
+      --line: #dbe4f0;
+      --line-strong: #cbd5e1;
+      --danger: #dc2626;
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 10px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text-main);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, var(--page-bg-start) 0%, #f8fafc 52%, var(--page-bg-end) 100%);
+    }
+
+    .page-shell {
+      width: min(1120px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 16px 0 36px;
+    }
+
+    .panel {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: center;
+      padding: 22px 28px;
+    }
+
+    .header-copy {
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      text-align: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .page-caption {
+      margin: 0;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+    }
+
+    .page-title,
+    .section-title,
+    .dialog-title {
+      margin: 0;
+      line-height: 1.12;
+    }
+
+    .page-title {
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+    }
+
+    .page-note,
+    .section-note,
+    .category-text,
+    .item-description,
+    .helper-text,
+    .current-text {
+      margin: 0;
+      color: var(--text-soft);
+      line-height: 1.72;
+    }
+
+    .page-note {
+      margin-top: 2px;
+      max-width: 46rem;
+      text-align: center;
+    }
+
+    .deadline-note {
+      margin: 2px 0 0;
+      max-width: 52rem;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .countdown-note {
+      margin: 0;
+      color: var(--primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .countdown-note.is-expired {
+      color: var(--danger);
+    }
+
+    .page-actions,
+    .form-actions,
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .process-rail {
+      display: grid;
+      min-width: 0;
+    }
+
+    .process-card {
+      height: 100%;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-md);
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .workspace-tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .process-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .process-step {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .process-step:first-of-type {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .step-no {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .step-copy strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.98rem;
+    }
+
+    .badge,
+    .dialog-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 0.86rem;
+    }
+
+    .primary-button,
+    .secondary-button {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
+    }
+
+    .primary-button {
+      padding: 12px 22px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18);
+      font-weight: 700;
+    }
+
+    .secondary-button {
+      padding: 11px 20px;
+      color: var(--text-main);
+      background: #f8fafc;
+      border: 1px solid #d1d5db;
+    }
+
+    .primary-button:hover,
+    .secondary-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(300px, 380px);
+      gap: 24px;
+      margin-top: 24px;
+      align-items: stretch;
+    }
+
+    .selection-panel,
+    .form-panel {
+      padding: 24px;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 1.55rem;
+    }
+
+    .category-section + .category-section {
+      margin-top: 12px;
+    }
+
+    .category-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .category-header {
+      display: grid;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .category-header h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .item-card {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      cursor: pointer;
+      text-align: left;
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .item-card:hover {
+      transform: translateY(-1px);
+      border-color: #93c5fd;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.08);
+    }
+
+    .item-card.is-selected {
+      border-color: #60a5fa;
+      background: #eff6ff;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.1);
+    }
+
+    .item-card:disabled {
+      opacity: 0.66;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .item-card h4 {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.42;
+    }
+
+    .item-description {
+      font-size: 0.78rem;
+      line-height: 1.42;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .item-footer {
+      margin-top: auto;
+      color: var(--primary);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .form-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 16px;
+      align-self: stretch;
+    }
+
+    .summary-card,
+    .note-card {
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .summary-card {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+
+    .form-kicker {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      color: var(--primary);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+    }
+
+    .summary-title {
+      margin: 0 0 2px;
+      color: var(--primary);
+      font-size: 0.94rem;
+    }
+
+    .summary-name {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      font-weight: 700;
+    }
+
+    .summary-meta {
+      margin-top: 8px;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+    }
+
+    .form-card {
+      padding: 16px 18px 18px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+      flex: 1 1 auto;
+      align-content: start;
+    }
+
+    .form-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .form-heading {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .form-title {
+      margin: 0;
+      font-size: clamp(1.18rem, 2vw, 1.45rem);
+      line-height: 1.15;
+    }
+
+    .form-subtitle {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    .form-status {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field-label {
+      color: var(--text-main);
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      min-height: 52px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font: inherit;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #9ca3af;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.22);
+    }
+
+    .field input.is-error,
+    .field textarea.is-error,
+    .field select.is-error {
+      border-color: #fca5a5;
+      box-shadow: 0 0 0 3px rgba(252, 165, 165, 0.18);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 0.82rem;
+    }
+
+    .page-footnotes {
+      margin-top: 16px;
+      padding: 0 6px;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      line-height: 1.8;
+    }
+
+    .page-footnotes p {
+      margin: 6px 0 0;
+    }
+
+    .page-footnotes p:first-child {
+      margin-top: 0;
+    }
+
+    .dialog-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(15, 23, 42, 0.36);
+    }
+
+    .dialog-panel {
+      width: min(520px, 100%);
+      border-radius: 18px;
+      padding: 24px 22px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .dialog-title {
+      margin-top: 14px;
+      font-size: clamp(1.6rem, 4vw, 2rem);
+    }
+
+    .dialog-note {
+      margin-top: 14px;
+      color: var(--text-soft);
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+
+    @media (max-width: 1100px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .form-panel {
+        position: static;
+        height: auto;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page-shell {
+        width: min(100% - 16px, 1120px);
+        padding-top: 12px;
+      }
+
+      .page-header,
+      .selection-panel,
+      .form-panel {
+        padding: 22px;
+      }
+
+      .page-title {
+        font-size: 1.6rem;
+      }
+
+      .item-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dialog-panel {
+        padding: 24px 18px;
+      }
+
+      .form-head {
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app" class="page-shell">
+    <header class="page-header panel">
+      <div class="header-copy">
+        <p class="page-caption">假期旅游福利</p>
+        <h1 class="page-title">省中心假期福利意向提交</h1>
+        <p class="deadline-note">申领截止4月1日 23:59，逾期通道关闭，最终以最后一次提交的为准，最终奖品以后台抽签为准。</p>
+        <p class="countdown-note" :class="{ 'is-expired': deadlineExpired }">{{ deadlineCountdownText }}</p>
+      </div>
+    </header>
+
+    <main class="content-layout">
+      <section ref="selectionSection" class="selection-panel panel">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">福利清单</h2>
+            <p class="section-note">请选择 1 项。</p>
+          </div>
+        </div>
+
+        <section v-for="group in categories" :key="group.id" class="category-section">
+          <div class="category-card">
+            <div class="category-header">
+              <h3>{{ group.icon }} {{ group.name }}</h3>
+            </div>
+            <div class="item-grid">
+              <button
+                v-for="item in group.items"
+                :key="item.id"
+                type="button"
+                class="item-card"
+                :class="{ 'is-selected': selectedItem && selectedItem.id === item.id }"
+                :disabled="hasSubmitted"
+                @click="selectItem(item)"
+              >
+                <h4>{{ item.title }}</h4>
+                <p class="item-description">{{ item.description }}</p>
+                <div class="item-footer">{{ selectedItem && selectedItem.id === item.id ? '已选择' : '选择此项' }}</div>
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="form-panel panel">
+        <div class="summary-card">
+          <span class="form-kicker">{{ selectedItem ? '当前已选项目' : '等待选择项目' }}</span>
+          <p v-if="selectedItem" class="summary-name">{{ selectedItem.title }}</p>
+          <p v-else class="current-text">请先在左侧选择一个福利项目，再填写信息并提交。</p>
+          <p v-if="selectedItem" class="summary-meta">{{ selectedItem.category }} · {{ selectedItem.description }}</p>
+        </div>
+
+        <div class="form-card">
+          <div class="form-head">
+            <div class="form-heading">
+              <span class="form-kicker">领奖登记</span>
+              <h2 class="form-title">填写领奖信息</h2>
+              <p class="form-subtitle">{{ hasSubmitted ? '已自动加载上次提交信息，如需再次提交请先手动重置。' : '请填写真实信息，便于后续核验与联系。' }}</p>
+            </div>
+            <span class="form-status">{{ hasSubmitted ? '已锁定' : (selectedItem ? '可提交' : '待选择') }}</span>
+          </div>
+
+          <form class="form-grid" @submit.prevent="submitForm">
+            <label v-if="isConfiguredFieldVisible('name', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('name', '姓名') }}</span>
+              <input
+                type="text"
+                v-model.trim="formData.name"
+                :class="{ 'is-error': errors.name }"
+                :placeholder="coreFieldPlaceholder('name', '请输入真实姓名')"
+                :disabled="hasSubmitted"
+                @input="validateName"
+              >
+              <span v-if="coreFieldHelp('name')" class="text-xs text-gray-500">{{ coreFieldHelp('name') }}</span>
+              <span v-if="errors.name" class="error-text">{{ errors.name }}</span>
+            </label>
+
+            <label v-if="isConfiguredFieldVisible('phone', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('phone', '手机号') }}</span>
+              <input
+                type="tel"
+                v-model.trim="formData.phone"
+                :class="{ 'is-error': errors.phone }"
+                :placeholder="coreFieldPlaceholder('phone', '请输入 11 位手机号')"
+                :disabled="hasSubmitted"
+                @input="validatePhone"
+              >
+              <span v-if="coreFieldHelp('phone')" class="text-xs text-gray-500">{{ coreFieldHelp('phone') }}</span>
+              <span v-if="errors.phone" class="error-text">{{ errors.phone }}</span>
+            </label>
+
+            <label v-if="isConfiguredFieldVisible('id_card', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('id_card', '身份证号') }}</span>
+              <input
+                type="text"
+                v-model.trim="formData.idCard"
+                :class="{ 'is-error': errors.idCard }"
+                :placeholder="coreFieldPlaceholder('id_card', '请输入本人身份证号')"
+                :disabled="hasSubmitted"
+                @input="validateIDCard"
+              >
+              <span v-if="coreFieldHelp('id_card')" class="text-xs text-gray-500">{{ coreFieldHelp('id_card') }}</span>
+              <span v-if="errors.idCard" class="error-text">{{ errors.idCard }}</span>
+            </label>
+
+            <template v-for="field in extraDynamicFields" :key="field.field_key">
+              <div v-if="field.field_type === 'static_text'" class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
+                {{ field.label }}
+                <div v-if="field.help_text" class="text-xs text-gray-500 mt-2">{{ field.help_text }}</div>
+              </div>
+              <label v-else class="field">
+                <span class="field-label">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-red-500 ml-1">*</span>
+                </span>
+                <textarea v-if="field.field_type === 'textarea'" v-model="dynamicValues[field.field_key]"
+                  rows="3"
+                  :class="{ 'is-error': dynamicErrors[field.field_key] }"
+                  :placeholder="field.placeholder || ''"
+                  :disabled="hasSubmitted"
+                  @input="handleDynamicFieldInput(field)"></textarea>
+                <select v-else-if="field.field_type === 'select'" v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" @change="handleDynamicFieldInput(field)">
+                  <option value="">{{ field.placeholder || '请选择' }}</option>
+                  <option v-for="option in field.options" :key="`${field.field_key}-${option.value}`" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <div v-else-if="field.field_type === 'single_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="radio" :name="field.field_key" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <div v-else-if="field.field_type === 'multi_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="checkbox" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <label v-else-if="field.field_type === 'agreement'" class="flex items-start gap-2 text-sm text-gray-700">
+                  <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="checkbox" class="mt-1" @change="handleDynamicFieldInput(field)">
+                  <span>{{ field.placeholder || field.help_text || field.label }}</span>
+                </label>
+                <input v-else
+                  :type="field.field_type === 'date' ? 'date' : (field.field_type === 'mobile' ? 'tel' : 'text')"
+                  v-model.trim="dynamicValues[field.field_key]"
+                  :class="{ 'is-error': dynamicErrors[field.field_key] }"
+                  :placeholder="field.placeholder || ''"
+                  :disabled="hasSubmitted"
+                  @input="handleDynamicFieldInput(field)"
+                >
+                <span v-if="field.help_text && field.field_type !== 'agreement'" class="text-xs text-gray-500">{{ field.help_text }}</span>
+                <span v-if="dynamicErrors[field.field_key]" class="error-text">{{ dynamicErrors[field.field_key] }}</span>
+              </label>
+            </template>
+
+            <div class="form-actions">
+              <button class="primary-button" type="submit" :disabled="submitDisabled">{{ submitButtonText }}</button>
+              <button class="secondary-button" type="button" @click="resetFormState" :disabled="isSubmitting">重置信息</button>
+            </div>
+          </form>
+        </div>
+      </aside>
+    </main>
+
+    <section class="page-footnotes">
+      <p>填写提示：请先选择项目，再填写领奖信息；手机号请填写常用号码，身份证号请填写本人有效证件号码。</p>
+      <p>提交说明：如需再次提交，请先点击“重置信息”；提交成功后请留意后续通知。</p>
+    </section>
+
+    <div v-if="dialog.open" class="dialog-mask" @click.self="closeDialog">
+      <div class="dialog-panel">
+        <span class="dialog-badge">{{ dialog.badge }}</span>
+        <h2 class="dialog-title">{{ dialog.title }}</h2>
+        <p class="dialog-note">{{ dialog.message }}</p>
+        <div class="dialog-actions">
+          <button class="primary-button" @click="closeDialog">{{ dialog.actionLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const manualCategories = [
+      {
+        id: "premium",
+        name: "高价值专享",
+        icon: "💎",
+        items: [
+          {
+            id: "henan-drama-city-adult-pair",
+            title: "只有河南·戏剧幻城成人票2张卡",
+            description: "戏剧沉浸体验与热门文旅打卡项目。"
+          },
+          {
+            id: "fantawild-adult-pair",
+            title: "郑州方特欢乐成人票2张卡",
+            description: "热门主题乐园双人欢乐出行福利。"
+          },
+          {
+            id: "yinji-family-card",
+            title: "银基动物王国亲子卡",
+            description: "更适合亲子出行与周末体验。"
+          }
+        ]
+      },
+      {
+        id: "nature",
+        name: "自然风光",
+        icon: "🏞️",
+        items: [
+          {
+            id: "yuntaishan-adult-pair",
+            title: "云台山风景名胜区成人票2张卡",
+            description: "山水风景体验，适合轻松短途出游。"
+          },
+          {
+            id: "laojunshan-adult-pair",
+            title: "老君山景区成人票2张卡",
+            description: "四季皆宜的山景路线与打卡体验。"
+          }
+        ]
+      },
+      {
+        id: "culture",
+        name: "文化历史",
+        icon: "🏯",
+        items: [
+          {
+            id: "longmen-grottoes-adult-pair",
+            title: "龙门石窟成人票2张卡",
+            description: "历史文化体验与经典景区游览。"
+          },
+          {
+            id: "shaolin-songshan-adult-pair",
+            title: "嵩山少林寺景区成人票2张卡",
+            description: "人文历史与传统文化体验兼具。"
+          }
+        ]
+      },
+      {
+        id: "theme",
+        name: "主题娱乐",
+        icon: "🎡",
+        items: [
+          {
+            id: "wansuishan-adult-pair",
+            title: "万岁山武侠城成人票2张卡",
+            description: "主题场景沉浸体验，适合结伴游玩。"
+          },
+          {
+            id: "qingming-riverside-adult-pair",
+            title: "清明上河园年卡成人票2张卡",
+            description: "经典主题园区与热门演艺体验。"
+          },
+          {
+            id: "huayi-movie-town-adult-pair",
+            title: "建业·华谊兄弟电影小镇成人票2张卡",
+            description: "适合夜游打卡与主题街区漫游。"
+          }
+        ]
+      }
+    ];
+
+    const emptyFormData = () => ({
+      name: "",
+      phone: "",
+      idCard: "",
+    });
+
+    createApp({
+      data() {
+        return {
+          deadlineAt: "2026-04-01T23:59:00+08:00",
+          deadlineCountdownText: "",
+          deadlineExpired: false,
+          countdownTimerId: null,
+          linkHash: "",
+          token: "",
+          categories: manualCategories,
+          selectedItem: null,
+          hasSubmitted: false,
+          isSubmitting: false,
+          isLoadingToken: false,
+          runtimeForm: null,
+          runtimeFields: [],
+          runtimeFieldMap: {},
+          dynamicValues: {},
+          dynamicErrors: {},
+          formData: emptyFormData(),
+          errors: {
+            name: "",
+            phone: "",
+            idCard: "",
+          },
+          dialog: {
+            open: false,
+            badge: "",
+            title: "",
+            message: "",
+            actionLabel: "我知道了",
+            nextPath: "",
+          },
+        };
+      },
+      computed: {
+        extraDynamicFields() {
+          return this.runtimeFields.filter((field) => !field.is_core && window.dynamicFormRuntime && window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues()));
+        },
+        submitDisabled() {
+          return this.hasSubmitted || this.isSubmitting || this.isLoadingToken || !this.selectedItem;
+        },
+        submitButtonText() {
+          if (this.hasSubmitted) {
+            return "已完成提交";
+          }
+          if (this.isLoadingToken) {
+            return "提交准备中";
+          }
+          if (this.isSubmitting) {
+            return "提交中";
+          }
+          return "确认提交";
+        },
+      },
+      created() {
+        this.linkHash = window.appRuntime ? window.appRuntime.resolveLinkHash() : "";
+        this.updateDeadlineCountdown();
+        this.restoreSubmittedState();
+        if (!this.hasSubmitted) {
+          this.restoreSelection();
+        }
+        this.refreshToken();
+        this.loadFormRuntime();
+      },
+      mounted() {
+        this.countdownTimerId = window.setInterval(() => {
+          this.updateDeadlineCountdown();
+        }, 1000);
+      },
+      beforeUnmount() {
+        if (this.countdownTimerId) {
+          window.clearInterval(this.countdownTimerId);
+          this.countdownTimerId = null;
+        }
+      },
+      methods: {
+        async loadFormRuntime() {
+          if (!window.dynamicFormRuntime || !this.linkHash) {
+            return;
+          }
+          try {
+            const runtime = await window.dynamicFormRuntime.fetchRuntimeForm(this.linkHash);
+            this.runtimeForm = runtime.form || null;
+            this.runtimeFields = Array.isArray(runtime.form && runtime.form.fields) ? runtime.form.fields : [];
+            this.runtimeFieldMap = window.dynamicFormRuntime.fieldMap(this.runtimeFields);
+            this.dynamicValues = window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, this.dynamicValues);
+          } catch (error) {
+            console.error("表单配置加载失败:", error);
+          }
+        },
+        currentFormValues() {
+          return {
+            ...this.dynamicValues,
+            model: this.selectedItem ? this.selectedItem.title : "",
+            name: this.formData.name,
+            phone: this.formData.phone,
+            id_card: this.formData.idCard,
+          };
+        },
+        coreFieldConfig(fieldKey) {
+          return this.runtimeFieldMap[fieldKey] || null;
+        },
+        isConfiguredFieldVisible(fieldKey, fallback = true) {
+          const field = this.coreFieldConfig(fieldKey);
+          if (!field || !window.dynamicFormRuntime) {
+            return fallback;
+          }
+          return window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues());
+        },
+        coreFieldLabel(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.label ? field.label : fallback;
+        },
+        coreFieldPlaceholder(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.placeholder ? field.placeholder : fallback;
+        },
+        coreFieldHelp(fieldKey) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.help_text ? field.help_text : "";
+        },
+        handleDynamicFieldInput(field) {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!window.dynamicFormRuntime) {
+            return;
+          }
+          const values = this.currentFormValues();
+          this.dynamicErrors = {
+            ...this.dynamicErrors,
+            [field.field_key]: window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values),
+          };
+        },
+        validateDynamicFields() {
+          if (!window.dynamicFormRuntime) {
+            return true;
+          }
+          const nextErrors = {};
+          const values = this.currentFormValues();
+          this.extraDynamicFields.forEach((field) => {
+            const message = window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values);
+            if (message) {
+              nextErrors[field.field_key] = message;
+            }
+          });
+          this.dynamicErrors = nextErrors;
+          return Object.keys(nextErrors).length === 0;
+        },
+        buildSubmitAnswers() {
+          if (!window.dynamicFormRuntime) {
+            return [];
+          }
+          return window.dynamicFormRuntime.buildAnswers(this.runtimeFields, this.currentFormValues());
+        },
+        updateDeadlineCountdown() {
+          const deadline = new Date(this.deadlineAt).getTime();
+          const now = Date.now();
+          const diff = deadline - now;
+
+          if (Number.isNaN(deadline) || diff <= 0) {
+            this.deadlineExpired = true;
+            this.deadlineCountdownText = "倒计时：已截止";
+            return;
+          }
+
+          this.deadlineExpired = false;
+          const totalSeconds = Math.floor(diff / 1000);
+          const days = Math.floor(totalSeconds / 86400);
+          const hours = Math.floor((totalSeconds % 86400) / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const seconds = totalSeconds % 60;
+
+          const segments = [];
+          if (days > 0) {
+            segments.push(`${days}天`);
+          }
+          segments.push(`${String(hours).padStart(2, "0")}时`);
+          segments.push(`${String(minutes).padStart(2, "0")}分`);
+          segments.push(`${String(seconds).padStart(2, "0")}秒`);
+          this.deadlineCountdownText = `倒计时：${segments.join(" ")}`;
+        },
+        selectionStorageKey() {
+          return this.linkHash ? `benefits-selection:${this.linkHash}` : "benefits-selection";
+        },
+        submittedStorageKey() {
+          return this.linkHash ? `benefits-last-submit:${this.linkHash}` : "benefits-last-submit";
+        },
+        selectionPagePath() {
+          return window.appRuntime
+            ? window.appRuntime.currentPageUrl(this.linkHash)
+            : (this.linkHash ? `/claim/${encodeURIComponent(this.linkHash)}` : "/");
+        },
+        scrollToSelection() {
+          if (this.$refs.selectionSection) {
+            this.$refs.selectionSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        },
+        findItemById(itemId) {
+          for (const group of this.categories) {
+            const found = group.items.find((item) => item.id === itemId);
+            if (found) {
+              return { ...found, category: group.name };
+            }
+          }
+          return null;
+        },
+        restoreSelection() {
+          const query = new URLSearchParams(window.location.search);
+          const queryItemId = query.get("item");
+          let item = queryItemId ? this.findItemById(queryItemId) : null;
+
+          if (!item) {
+            try {
+              const stored = window.sessionStorage.getItem(this.selectionStorageKey());
+              if (stored) {
+                const parsed = JSON.parse(stored);
+                item = parsed && parsed.id ? this.findItemById(parsed.id) : null;
+              }
+            } catch (error) {
+              console.error("选择项目恢复失败:", error);
+            }
+          }
+
+          this.selectedItem = item || null;
+          if (this.selectedItem) {
+            this.persistSelection();
+          }
+        },
+        restoreSubmittedState() {
+          try {
+            const stored = window.localStorage.getItem(this.submittedStorageKey());
+            if (!stored) {
+              return;
+            }
+            const parsed = JSON.parse(stored);
+            const storedItem = parsed && parsed.selectedItemId ? this.findItemById(parsed.selectedItemId) : null;
+            const storedForm = parsed && parsed.formData ? parsed.formData : null;
+
+            if (!storedItem || !storedForm) {
+              window.localStorage.removeItem(this.submittedStorageKey());
+              return;
+            }
+
+            this.selectedItem = storedItem;
+            this.formData = {
+              name: storedForm.name || "",
+              phone: storedForm.phone || "",
+              idCard: storedForm.idCard || "",
+            };
+            this.hasSubmitted = true;
+            this.persistSelection();
+          } catch (error) {
+            console.error("提交信息恢复失败:", error);
+          }
+        },
+        persistSelection() {
+          if (!this.selectedItem) {
+            window.sessionStorage.removeItem(this.selectionStorageKey());
+            return;
+          }
+          window.sessionStorage.setItem(this.selectionStorageKey(), JSON.stringify(this.selectedItem));
+        },
+        persistSubmittedState() {
+          if (!this.selectedItem) {
+            return;
+          }
+          const snapshot = {
+            selectedItemId: this.selectedItem.id,
+            formData: {
+              name: this.formData.name,
+              phone: this.formData.phone,
+              idCard: this.formData.idCard,
+            },
+            submittedAt: Date.now(),
+          };
+          window.localStorage.setItem(this.submittedStorageKey(), JSON.stringify(snapshot));
+        },
+        clearSubmittedState() {
+          window.localStorage.removeItem(this.submittedStorageKey());
+        },
+        selectItem(item) {
+          if (this.hasSubmitted) {
+            return;
+          }
+          this.selectedItem = this.findItemById(item.id);
+          this.persistSelection();
+        },
+        resetSelection() {
+          this.selectedItem = null;
+          window.sessionStorage.removeItem(this.selectionStorageKey());
+        },
+        resetFormState() {
+          this.hasSubmitted = false;
+          this.formData = emptyFormData();
+          this.dynamicValues = window.dynamicFormRuntime
+            ? window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, {})
+            : {};
+          this.dynamicErrors = {};
+          this.errors = {
+            name: "",
+            phone: "",
+            idCard: "",
+          };
+          this.clearSubmittedState();
+          this.resetSelection();
+          this.refreshToken();
+        },
+        async refreshToken() {
+          this.isLoadingToken = true;
+          try {
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl("/api/token") : "/api/token", {
+              credentials: "same-origin",
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(payload.error || "提交凭证获取失败");
+            }
+            this.token = payload.token || "";
+          } catch (error) {
+            console.error("提交凭证获取失败:", error);
+            this.token = "";
+          } finally {
+            this.isLoadingToken = false;
+          }
+        },
+        validateName() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("name", true)) {
+            this.errors.name = "";
+            return;
+          }
+          const regex = /^[\u4e00-\u9fa5]{2,}$/;
+          if (!this.formData.name) {
+            this.errors.name = "姓名不能为空";
+          } else if (!regex.test(this.formData.name)) {
+            this.errors.name = "请输入至少 2 个中文字符";
+          } else {
+            this.errors.name = "";
+          }
+        },
+        validatePhone() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("phone", true)) {
+            this.errors.phone = "";
+            return;
+          }
+          const regex = /^1[3-9]\d{9}$/;
+          if (!this.formData.phone) {
+            this.errors.phone = "手机号不能为空";
+          } else if (!regex.test(this.formData.phone)) {
+            this.errors.phone = "请输入有效的 11 位手机号";
+          } else {
+            this.errors.phone = "";
+          }
+        },
+        validateIDCard() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("id_card", true)) {
+            this.errors.idCard = "";
+            return;
+          }
+          const regex = /^(?:\d{15}|\d{17}[\dXx])$/;
+          if (!this.formData.idCard) {
+            this.errors.idCard = "身份证号不能为空";
+          } else if (!regex.test(this.formData.idCard)) {
+            this.errors.idCard = "请输入有效的身份证号";
+          } else {
+            this.errors.idCard = "";
+          }
+        },
+        validateForm() {
+          this.validateName();
+          this.validatePhone();
+          this.validateIDCard();
+          const coreValid = Object.values(this.errors).every((value) => !value);
+          const dynamicValid = this.validateDynamicFields();
+          return coreValid && dynamicValid;
+        },
+        async submitForm() {
+          if (this.hasSubmitted) {
+            this.openDialog("页面提示", "已自动加载上次提交信息，如需再次提交请先点击“重置信息”。");
+            return;
+          }
+          if (!this.selectedItem) {
+            this.openDialog("请先选择项目", "请先从左侧福利清单中选择一个项目，再继续填写领奖信息。");
+            return;
+          }
+          if (this.isLoadingToken || !this.token) {
+            await this.refreshToken();
+            if (!this.token) {
+              this.openDialog("页面提示", "提交凭证加载失败，请稍后再试。");
+              return;
+            }
+          }
+          if (!this.validateForm()) {
+            return;
+          }
+
+          this.isSubmitting = true;
+          try {
+            const requestBody = await window.secureSubmit.encryptRequestBody({
+              token: this.token,
+              link_hash: this.linkHash,
+              client_context: window.clientAnalytics ? window.clientAnalytics.getClientContext() : {},
+              formData: {
+                model: this.selectedItem.title,
+                name: this.formData.name,
+                id_card: this.formData.idCard,
+                employee_id: this.formData.idCard,
+                phone: this.formData.phone,
+              },
+              answers: this.buildSubmitAnswers(),
+            });
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl("/api/submit") : "/api/submit", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(requestBody),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              if (response.status === 404 || response.status === 409 || response.status === 410) {
+                this.openDialog(
+                  "页面提示",
+                  payload.error || "当前链接已不可继续使用，请刷新后重试。",
+                  this.selectionPagePath(),
+                  "页面提示",
+                  "返回页面"
+                );
+              } else {
+                this.openDialog("页面提示", payload.error || "提交失败，请稍后重试。");
+                await this.refreshToken();
+              }
+              return;
+            }
+
+            this.token = payload.token || "";
+            this.hasSubmitted = true;
+            this.persistSubmittedState();
+            this.openDialog(
+              "提交成功",
+              "您的项目选择与领奖信息已经提交成功，请留意后续通知。",
+              this.selectionPagePath(),
+              "提交成功",
+              "返回页面"
+            );
+          } catch (error) {
+            console.error("提交失败:", error);
+            this.openDialog("页面提示", error.message || "提交失败，请稍后重试。");
+            await this.refreshToken();
+          } finally {
+            this.isSubmitting = false;
+          }
+        },
+        openDialog(title, message, nextPath = "", badge = "页面提示", actionLabel = "我知道了") {
+          this.dialog = {
+            open: true,
+            badge,
+            title,
+            message,
+            actionLabel,
+            nextPath,
+          };
+        },
+        closeDialog() {
+          const nextPath = this.dialog.nextPath;
+          this.dialog = {
+            open: false,
+            badge: "",
+            title: "",
+            message: "",
+            actionLabel: "我知道了",
+            nextPath: "",
+          };
+          if (nextPath) {
+            window.location.href = nextPath;
+          }
+        },
+      },
+    }).mount("#app");
+  </script>
+</body>
+
+</html>

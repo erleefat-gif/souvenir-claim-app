@@ -1,0 +1,9 @@
+{
+  "template_key": "starter-manual-basic",
+  "name": "Starter Manual Basic",
+  "description": "标准表单页起手骨架。",
+  "template_type": "manual",
+  "runtime_mode": "standard",
+  "entry_html": "index.html",
+  "supported_runtime_version": 1
+}

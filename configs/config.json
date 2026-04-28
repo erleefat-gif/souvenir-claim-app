@@ -1,0 +1,47 @@
+{
+  "mysql": {
+    "host": "localhost",
+    "user": "your_db_user",
+    "password": "your_db_password",
+    "database": "souvenir_db"
+  },
+  "redis": {
+    "addr": "localhost:6379",
+    "password": ""
+  },
+  "session": {
+    "secret": "your_session_secret_here"
+  },
+  "admin": {
+    "username": "admin",
+    "password": "$2a$10$example_hashed_password"
+  },
+  "logging": {
+    "enableRequestBody": true,
+    "enableResponseBody": false,
+    "maxBodySize": 1024
+  },
+  "basic_auth": {
+    "username": "admin",
+    "password": "$2a$10$example_hashed_password"
+  },
+  "security": {},
+  "email": {
+    "provider_key": "qq",
+    "enabled": false,
+    "host": "smtp.example.com",
+    "port": 465,
+    "username": "your_email@example.com",
+    "password": "your_email_password",
+    "from_name": "admin",
+    "from_email": "your_email@example.com",
+    "security_mode": "ssl"
+  },
+  "dingtalk": {
+    "enabled": false,
+    "webhook_url": "https://oapi.dingtalk.com/robot/send?access_token=your_token_here",
+    "secret": "your_secret_here",
+    "sign_enabled": true
+  },
+  "version": 1
+}

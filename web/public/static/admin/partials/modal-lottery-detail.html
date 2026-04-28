@@ -1,0 +1,110 @@
+                <div v-if="showLotteryPrizeDetailDialog" @click.self="closeLotteryPrizeDetail"
+                    class="console-modal-shell fixed inset-0 z-50 bg-black/45 modal-backdrop flex items-center justify-center p-4">
+                    <div class="console-modal bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[88vh] overflow-hidden">
+                        <div class="px-6 py-4 border-b flex items-start justify-between gap-4">
+                            <div>
+                                <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                    <i class="ri-file-list-3-line mr-2"></i>奖项记录详情
+                                </h3>
+                                <p class="text-sm text-gray-500 mt-1">
+                                    查看奖项摘要与最近 100 条中奖 / 领取记录。
+                                </p>
+                            </div>
+                            <button @click="closeLotteryPrizeDetail"
+                                class="icon-action text-gray-500 hover:bg-gray-100"
+                                title="关闭">
+                                <i class="ri-close-line"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-6 space-y-5 overflow-y-auto max-h-[calc(88vh-72px)]">
+                            <div v-if="isLoadingLotteryPrizeDetail" class="py-10 text-center text-gray-500">
+                                <i class="ri-loader-4-line animate-spin"></i> 奖项详情加载中...
+                            </div>
+
+                            <template v-else-if="lotteryPrizeDetail.prize.id">
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-5 space-y-4">
+                                    <div class="flex items-start justify-between gap-4">
+                                        <div>
+                                            <div class="text-lg font-semibold text-gray-900">{{ lotteryPrizeDetail.prize.title }}</div>
+                                            <div class="text-sm text-gray-500 mt-1">{{ lotteryPrizeDetail.prize.prize_key }}</div>
+                                            <div class="compact-note mt-2">更新时间：{{ lotteryPrizeDetail.prize.updated_at || '-' }}</div>
+                                        </div>
+                                        <span :class="lotteryPrizeStatusClass(lotteryPrizeDetail.prize)"
+                                            class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                            {{ lotteryPrizeStatusLabel(lotteryPrizeDetail.prize) }}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-sm">
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">分类</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ lotteryPrizeDetail.prize.category }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">面值</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ lotteryPrizeDetail.prize.value_label }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">总库存</div>
+                                            <div class="mt-1 font-medium text-gray-900">{{ lotteryPrizeDetail.prize.total_stock }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">剩余库存</div>
+                                            <div class="mt-1 font-medium text-emerald-600">{{ lotteryPrizeDetail.prize.remaining_stock }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">待提交</div>
+                                            <div class="mt-1 font-medium text-amber-600">{{ lotteryPrizeDetail.prize.pending_draws }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-gray-100 p-4">
+                                            <div class="text-gray-500">已领取</div>
+                                            <div class="mt-1 font-medium text-blue-600">{{ lotteryPrizeDetail.prize.submitted_draws }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="border rounded-xl overflow-hidden">
+                                    <div class="px-4 py-3 border-b bg-gray-50">
+                                        <div class="font-medium text-gray-900">最近 100 条中奖 / 领取记录</div>
+                                        <div class="text-sm text-gray-500 mt-1">待提交表示已经抽中但尚未完成领奖表单提交。</div>
+                                    </div>
+                                    <div class="max-h-[520px] overflow-auto scrollbar divide-y">
+                                        <div v-if="!lotteryPrizeDetail.records.length" class="px-4 py-8 text-center text-gray-500">
+                                            当前奖项还没有开奖记录
+                                        </div>
+                                        <div v-for="record in lotteryPrizeDetail.records" :key="record.id"
+                                            class="px-4 py-4 space-y-3 hover:bg-gray-50">
+                                            <div class="flex items-start justify-between gap-4">
+                                                <div>
+                                                    <div class="font-medium text-gray-900">记录 #{{ record.id }}</div>
+                                                    <div class="text-sm text-gray-500 mt-1 break-all">链接：{{ record.link_hash || '-' }}</div>
+                                                </div>
+                                                <span :class="lotteryRecordStatusClass(record.status)"
+                                                    class="inline-flex px-2.5 py-1 rounded-full text-sm font-medium">
+                                                    {{ lotteryRecordStatusLabel(record.status) }}
+                                                </span>
+                                            </div>
+                                            <div class="grid grid-cols-1 gap-2 text-sm">
+                                                <div class="text-gray-600">
+                                                    抽奖时间：{{ record.created_at || '-' }}
+                                                    <span v-if="record.submitted_at" class="ml-2">领取时间：{{ record.submitted_at }}</span>
+                                                </div>
+                                                <div class="text-gray-600">
+                                                    用户：#{{ record.user.id || '-' }} {{ record.user.username || '未命名用户' }}
+                                                </div>
+                                                <div class="text-gray-600">
+                                                    提交人：{{ record.submission.name || '-' }}
+                                                    <span class="ml-2">工号：{{ record.submission.employee_id || '-' }}</span>
+                                                </div>
+                                                <div class="text-gray-600 break-all">
+                                                    电话：{{ record.submission.phone || '-' }}
+                                                    <span class="ml-2">地址：{{ record.submission.address || '-' }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>

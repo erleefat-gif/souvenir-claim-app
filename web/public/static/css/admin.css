@@ -1,0 +1,21 @@
+/* 自定义管理后台样式 */
+#content-container {
+    @apply space-y-6 max-w-4xl mx-auto;
+}
+
+/* 侧边栏激活状态 */
+.aside-btn-active {
+    @apply bg-blue-100 text-blue-600 font-medium;
+    border-left: 3px solid #3b82f6;
+}
+
+/* 表格样式 */
+.data-table {
+    @apply w-full whitespace-nowrap;
+    th {
+        @apply px-4 py-3 bg-gray-50 text-left text-sm font-semibold text-gray-700;
+    }
+    td {
+        @apply px-4 py-3 border-t border-gray-200 text-sm text-gray-600;
+    }
+}

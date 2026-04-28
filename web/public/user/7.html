@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>胖虎盲盒领取登记</title>
+  <!-- <link href="../static/src/output.css" rel="stylesheet"> -->
+  <script src="../static/js/vue.global.prod.js"></script>
+  <script src="../static/js/axios.min.js"></script>
+  <script src="/static/js/runtime-config.js"></script>
+  <script src="/static/js/runtime-config.override.js"></script>
+  <script src="/static/js/secure-submit.js"></script>
+  <script src="/static/js/dynamic-form.js"></script>
+  <script>
+    window.__CLIENT_ANALYTICS_PAGE__ = {
+      pageTemplate: "manual",
+      pageStage: "claim",
+    };
+  </script>
+  <script src="/static/js/client-analytics.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 模态框统一增强动效 */
+    .modal-enter-active,
+    .modal-leave-active {
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-enter-from,
+    .modal-leave-to {
+      opacity: 0;
+      transform: scale(0.95) translateY(10px);
+    }
+    /* 输入框增强 */
+    input, select, textarea {
+      transition: all 0.25s ease !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15) !important;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 via-slate-50 to-gray-100 min-h-screen text-slate-800 antialiased">
+  <div id="app" class="container mx-auto p-4 md:p-8 max-w-5xl transition-all">
+    <!-- 图片预览模态框 -->
+    <transition name="modal">
+      <div v-if="isPreviewOpen" @click.self="closePreview"
+        class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full">
+          <div class="flex justify-between items-center p-4 border-b">
+            <h3 class="text-lg font-semibold">{{ previewTitle }}</h3>
+            <button @click="closePreview" class="text-gray-500 hover:text-gray-700 transition-colors"
+              aria-label="关闭预览">✕</button>
+          </div>
+          <img :src="previewImageUrl" class="w-full h-96 object-contain p-4" alt="盲盒预览">
+        </div>
+      </div>
+    </transition>
+
+    <!-- 成功提示模态框 -->
+    <div v-if="showSuccessModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-xl">
+        <div class="text-center">
+          <h3 class="text-xl font-semibold mb-4">提示</h3>
+          <p class="whitespace-pre-line mb-6">{{ successMessage }}</p>
+          <button @click="handleSuccessModalClose"
+            class="px-6 py-2 bg-blue-600 text-white rounded-xl transition-all duration-200 hover:border-blue-300 hover:bg-blue-700 transition-colors">
+            确定
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 地址选择模态框 -->
+    <div v-if="isAddressModalOpen" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-lg max-w-md w-full p-6">
+        <h3 class="text-lg font-semibold mb-4">选择地址</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
+          <!-- 省份 -->
+          <select v-model="selectedProvince" @change="onProvinceChange"
+            class="p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500" :disabled="hasSubmitted">
+            <option value="">选择省份</option>
+            <option v-for="province in provinces" :value="province.code" :key="province.code">
+              {{ province.name }}
+            </option>
+          </select>
+          <!-- 城市 -->
+          <select v-model="selectedCity" @change="onCityChange"
+            class="p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500" :disabled="hasSubmitted">
+            <option value="">选择城市</option>
+            <option v-for="city in citiesModal" :value="city.code" :key="city.code">
+              {{ city.name }}
+            </option>
+          </select>
+          <!-- 区县 -->
+          <select v-model="selectedDistrict" class="p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500"
+            :disabled="hasSubmitted">
+            <option value="">选择区县</option>
+            <option v-for="district in districtsModal" :value="district.code" :key="district.code">
+              {{ district.name }}
+            </option>
+          </select>
+        </div>
+        <div class="text-right">
+          <button @click="confirmAddress" class="px-4 py-2 bg-blue-600 text-white rounded-xl transition-all duration-200 hover:border-blue-300"
+            :disabled="hasSubmitted">确定</button>
+          <button @click="closeAddressModal" class="px-4 py-2 ml-2 bg-gray-300 text-gray-700 rounded-xl transition-all duration-200 hover:border-blue-300"
+            :disabled="hasSubmitted">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 页面主要内容 -->
+    <div class="flex flex-col md:flex-row gap-8">
+      <section class="bg-white/90 backdrop-blur-md rounded-2xl p-6 md:p-8 shadow-lg border border-slate-100 md:flex-1 transition-all hover:shadow-xl">
+        <header class="mb-8">
+          <h2 class="text-xl md:text-2xl text-gray-600 mt-2">胖虎奇幻盲盒</h2>
+        </header>
+        <h3 class="text-lg font-semibold mb-4">盲盒列表</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div v-for="item in souvenirs" :key="item.name"
+            class="group relative border rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-blue-300 transition-all duration-300 overflow-hidden cursor-pointer" @click="showPreview(item)">
+            <img :src="item.thumb"
+              class="w-full h-56 object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy"
+              alt="盲盒缩略图">
+            <div class="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors"></div>
+            <span class="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-white font-medium text-shadow">
+              {{ item.name }}
+            </span>
+          </div>
+        </div>
+      </section>
+      <section class="bg-white rounded-lg p-6 shadow-md md:w-2/5">
+        <h3 class="text-lg font-semibold mb-6">领取登记</h3>
+        <form @submit.prevent="submitForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">型号款式</label>
+            <select v-model="formData.model" required :disabled="hasSubmitted"
+              class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500">
+              <option value="">请选择盲盒</option>
+              <option v-for="item in souvenirs" :value="item.name" :key="item.name">
+                {{ item.name }}
+              </option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div v-if="isConfiguredFieldVisible('name', true)">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ coreFieldLabel('name', '姓名') }}</label>
+              <input type="text" v-model="formData.name" @input="validateName" :disabled="hasSubmitted"
+                :class="{ 'border-red-500': errors.name }"
+                class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500 text-base" :placeholder="coreFieldPlaceholder('name', '请输入姓名')">
+              <p v-if="coreFieldHelp('name')" class="text-gray-500 text-xs mt-1">{{ coreFieldHelp('name') }}</p>
+              <p v-if="errors.name" class="text-red-500 text-xs mt-1">{{ errors.name }}</p>
+            </div>
+            <div v-if="isConfiguredFieldVisible('phone', true)">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ coreFieldLabel('phone', '手机号') }}</label>
+              <input type="tel" v-model="formData.phone" @input="validatePhone" :disabled="hasSubmitted"
+                :class="{ 'border-red-500': errors.phone }"
+                class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500" :placeholder="coreFieldPlaceholder('phone', '请输入手机号')">
+              <p v-if="coreFieldHelp('phone')" class="text-gray-500 text-xs mt-1">{{ coreFieldHelp('phone') }}</p>
+              <p v-if="errors.phone" class="text-red-500 text-xs mt-1">{{ errors.phone }}</p>
+            </div>
+            <div v-if="isConfiguredFieldVisible('employee_id', true)">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ coreFieldLabel('employee_id', '工号') }}</label>
+              <input type="text" v-model="formData.employeeId" @input="validateEmployeeId" :disabled="hasSubmitted"
+                :class="{ 'border-red-500': errors.employeeId }"
+                class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500" :placeholder="coreFieldPlaceholder('employee_id', '请输入工号')">
+              <p v-if="coreFieldHelp('employee_id')" class="text-gray-500 text-xs mt-1">{{ coreFieldHelp('employee_id') }}</p>
+              <p v-if="errors.employeeId" class="text-red-500 text-xs mt-1">{{ errors.employeeId }}</p>
+            </div>
+          </div>
+          <div v-if="isConfiguredFieldVisible('address', true)">
+            <label class="block text-sm font-medium text-gray-700 mb-2">{{ coreFieldLabel('address', '收货地址') }}</label>
+            <!-- 显示已选择的地址，点击后打开模态框 -->
+            <input type="text" readonly :value="displayAddress" @click="openAddressModal" :disabled="hasSubmitted"
+              placeholder="点击选择省市区"
+              class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500 cursor-pointer mb-2">
+            <!-- 详细地址输入 -->
+            <input type="text" v-model="formData.street" @input="validateAddress" :disabled="hasSubmitted"
+                :class="{ 'border-red-500': errors.address }"
+              class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500" :placeholder="coreFieldPlaceholder('address', '街道/乡镇 + 详细地址')">
+            <p v-if="coreFieldHelp('address')" class="text-gray-500 text-xs mt-1">{{ coreFieldHelp('address') }}</p>
+            <p v-if="errors.address" class="text-red-500 text-xs mt-1">{{ errors.address }}</p>
+          </div>
+          <div v-if="extraDynamicFields.length" class="space-y-4 border-t border-gray-100 pt-4">
+            <div class="text-sm font-medium text-gray-700">附加字段</div>
+            <template v-for="field in extraDynamicFields" :key="field.field_key">
+              <div v-if="field.field_type === 'static_text'" class="rounded-xl transition-all duration-200 hover:border-blue-300 bg-gray-50 border border-gray-100 p-3 text-sm text-gray-600">
+                {{ field.label }}
+                <div v-if="field.help_text" class="text-xs text-gray-500 mt-1">{{ field.help_text }}</div>
+              </div>
+              <div v-else class="space-y-2">
+                <label class="block text-sm font-medium text-gray-700">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-red-500 ml-1">*</span>
+                </label>
+                <textarea v-if="field.field_type === 'textarea'" v-model="dynamicValues[field.field_key]"
+                  :disabled="hasSubmitted"
+                  class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                  :placeholder="field.placeholder || ''"
+                  @input="handleDynamicFieldInput(field)"></textarea>
+                <select v-else-if="field.field_type === 'select'" v-model="dynamicValues[field.field_key]"
+                  :disabled="hasSubmitted"
+                  class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                  @change="handleDynamicFieldInput(field)">
+                  <option value="">{{ field.placeholder || '请选择' }}</option>
+                  <option v-for="option in field.options" :key="`${field.field_key}-${option.value}`" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <div v-else-if="field.field_type === 'single_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="radio" :name="field.field_key" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <div v-else-if="field.field_type === 'multi_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="checkbox" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <label v-else-if="field.field_type === 'agreement'" class="flex items-start gap-2 text-sm text-gray-700">
+                  <input v-model="dynamicValues[field.field_key]" :disabled="hasSubmitted" type="checkbox" class="mt-1" @change="handleDynamicFieldInput(field)">
+                  <span>{{ field.placeholder || field.help_text || field.label }}</span>
+                </label>
+                <input v-else :type="field.field_type === 'date' ? 'date' : (field.field_type === 'mobile' ? 'tel' : 'text')"
+                  v-model="dynamicValues[field.field_key]"
+                  :disabled="hasSubmitted"
+                  class="w-full p-2 border rounded-xl transition-all duration-200 hover:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                  :placeholder="field.placeholder || ''"
+                  @input="handleDynamicFieldInput(field)">
+                <p v-if="field.help_text && field.field_type !== 'agreement'" class="text-gray-500 text-xs">{{ field.help_text }}</p>
+                <p v-if="dynamicErrors[field.field_key]" class="text-red-500 text-xs">{{ dynamicErrors[field.field_key] }}</p>
+              </div>
+            </template>
+          </div>
+          <div class="flex justify-between items-center mt-6">
+            <button type="submit" :disabled="buttonState.disabled"
+              :class="[buttonState.style, 'w-auto px-8 py-3 text-white rounded-full font-medium shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300']">
+              <span v-if="isSubmitting" class="animate-pulse">⏳</span>
+              {{ buttonState.text }}
+            </button>
+            <button type="button" @click="resetForm"
+            class="px-6 py-3 bg-yellow-500 text-white rounded-full font-medium shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:bg-yellow-600 transition-all duration-300"
+            :disabled="isSubmitting">
+            清空表单
+          </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    const createEmptyFormData = () => ({
+      model: '',
+      name: '',
+      employeeId: '',
+      phone: '',
+      street: '',
+      token: '',
+      linkHash: ''
+    });
+
+    createApp({
+      data() {
+        return {
+          isSubmitting: false,
+          hasSubmitted: false,
+          postSubmitAction: '',
+          runtimeForm: null,
+          runtimeFieldMap: {},
+          runtimeFields: [],
+          dynamicValues: {},
+          dynamicErrors: {},
+          souvenirs: [
+            {
+              name: 'A 款:福虎招财系列',
+              thumb: '../static/images/福虎招财.webp',
+              image: '../static/images/福虎招财系列.jpg'
+            },
+            {
+              name: 'B 款:龙龙腾虎跃系列',
+              thumb: '../static/images/龙龙腾虎跃系列.webp',
+              image: '../static/images/龙龙腾虎跃系列.jpg'
+            },
+            {
+              name: 'C 款:百变胖虎2系列',
+              thumb: '../static/images/百变胖虎2.webp',
+              image: '../static/images/百变胖虎2.jpg'
+            },
+            {
+              name: 'D 款:胖虎带娃2系列',
+              thumb: '../static/images/胖虎带娃2.webp',
+              image: '../static/images/胖虎带娃2.jpg'
+            }
+          ],
+          formData: createEmptyFormData(),
+          isLoadingToken: true,
+          errors: {
+            name: '',
+            employeeId: '',
+            phone: '',
+            address: ''
+          },
+          isPreviewOpen: false,
+          previewImageUrl: '',
+          previewTitle: '盲盒预览',
+          showSuccessModal: false,
+          successMessage: '',
+          provinces: [],
+          regionData: {},
+          isAddressModalOpen: false,
+          selectedProvince: '',
+          selectedCity: '',
+          selectedDistrict: '',
+          citiesModal: [],
+          districtsModal: []
+        }
+      },
+      computed: {
+        extraDynamicFields() {
+          return this.runtimeFields.filter((field) => !field.is_core && window.dynamicFormRuntime && window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues()));
+        },
+        displayAddress() {
+          const province = this.regionData[this.selectedProvince];
+          let provinceName = province ? province.name : '';
+          let cityName = '';
+          let districtName = '';
+          if (province && province.children) {
+            const city = province.children.find(c => c.code === this.selectedCity);
+            cityName = city ? city.name : '';
+            if (city && city.children) {
+              const district = city.children.find(d => d.code === this.selectedDistrict);
+              districtName = district ? district.name : '';
+            }
+          }
+          return [provinceName, cityName, districtName].filter(Boolean).join(' ');
+        },
+        buttonState() {
+          return {
+            disabled: this.hasSubmitted || this.isSubmitting || this.isLoadingToken,
+            text: this.hasSubmitted ? '已完成提交' : (this.isSubmitting ? '提交中...' : '提交申请'),
+            style: this.hasSubmitted ? 'bg-gray-400 hover:bg-gray-400 cursor-not-allowed' :
+              (this.isSubmitting ? 'bg-blue-400 hover:bg-blue-500' : 'bg-blue-600 hover:bg-blue-700')
+          }
+        }
+      },
+      created() {
+        this.formData.linkHash = window.appRuntime ? window.appRuntime.resolveLinkHash() : '';
+
+        this.refreshToken();
+        this.loadFormRuntime();
+        this.loadRegionData();
+      },
+      methods: {
+        async loadFormRuntime() {
+          if (!window.dynamicFormRuntime || !this.formData.linkHash) {
+            return;
+          }
+          try {
+            const runtime = await window.dynamicFormRuntime.fetchRuntimeForm(this.formData.linkHash);
+            this.runtimeForm = runtime.form || null;
+            this.runtimeFields = Array.isArray(runtime.form && runtime.form.fields) ? runtime.form.fields : [];
+            this.runtimeFieldMap = window.dynamicFormRuntime.fieldMap(this.runtimeFields);
+            this.dynamicValues = window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, this.dynamicValues);
+          } catch (error) {
+            console.error('表单配置加载失败:', error);
+          }
+        },
+        currentFormValues() {
+          const values = {
+            ...this.dynamicValues,
+            model: this.formData.model,
+            name: this.formData.name,
+            employee_id: this.formData.employeeId,
+            phone: this.formData.phone,
+            address: `${this.displayAddress} ${this.formData.street}`.trim(),
+          };
+          return values;
+        },
+        coreFieldConfig(fieldKey) {
+          return this.runtimeFieldMap[fieldKey] || null;
+        },
+        isConfiguredFieldVisible(fieldKey, fallback = true) {
+          const field = this.coreFieldConfig(fieldKey);
+          if (!field || !window.dynamicFormRuntime) {
+            return fallback;
+          }
+          return window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues());
+        },
+        coreFieldLabel(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.label ? field.label : fallback;
+        },
+        coreFieldPlaceholder(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.placeholder ? field.placeholder : fallback;
+        },
+        coreFieldHelp(fieldKey) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.help_text ? field.help_text : '';
+        },
+        handleDynamicFieldInput(field) {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === 'function') {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!window.dynamicFormRuntime) {
+            return;
+          }
+          const values = this.currentFormValues();
+          const message = window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values);
+          this.dynamicErrors = {
+            ...this.dynamicErrors,
+            [field.field_key]: message,
+          };
+        },
+        validateDynamicFields() {
+          if (!window.dynamicFormRuntime) {
+            return true;
+          }
+          const nextErrors = {};
+          const values = this.currentFormValues();
+          this.extraDynamicFields.forEach((field) => {
+            const message = window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values);
+            if (message) {
+              nextErrors[field.field_key] = message;
+            }
+          });
+          this.dynamicErrors = nextErrors;
+          return Object.keys(nextErrors).length === 0;
+        },
+        buildSubmitAnswers() {
+          if (!window.dynamicFormRuntime) {
+            return [];
+          }
+          return window.dynamicFormRuntime.buildAnswers(this.runtimeFields, this.currentFormValues());
+        },
+        async refreshToken() {
+          this.isLoadingToken = true;
+          try {
+            const response = await axios.get(window.appRuntime ? window.appRuntime.apiUrl('/api/token') : '/api/token');
+            this.formData.token = response.data.token || '';
+          } catch (error) {
+            console.error('获取token失败:', error);
+            this.formData.token = '';
+          } finally {
+            this.isLoadingToken = false;
+          }
+        },
+        async loadRegionData() {
+          try {
+            const response = await axios.get('../static/data/regions.json');
+            const processRegionData = (data) => {
+              return data.map(province => ({
+                ...province,
+                code: String(province.code),
+                children: (province.children || []).map(city => ({
+                  ...city,
+                  code: String(city.code),
+                  children: (city.children || []).map(district => ({
+                    ...district,
+                    code: String(district.code)
+                  }))
+                }))
+              }));
+            };
+
+            this.provinces = processRegionData(response.data);
+            this.regionData = this.provinces.reduce((acc, province) => {
+              acc[province.code] = province;
+              return acc;
+            }, {});
+            this.applyDefaultRegion();
+          } catch (error) {
+            console.error('区域数据加载失败:', error);
+          }
+        },
+        applyDefaultRegion() {
+          const defaultProvince = this.provinces.find(p => p.name === '河南省') || this.provinces[0];
+          if (!defaultProvince) {
+            return;
+          }
+
+          this.selectedProvince = defaultProvince.code;
+          this.citiesModal = defaultProvince.children || [];
+
+          const defaultCity = this.citiesModal.find(c => c.name === '郑州市') || this.citiesModal[0];
+          if (!defaultCity) {
+            this.selectedCity = '';
+            this.selectedDistrict = '';
+            this.districtsModal = [];
+            return;
+          }
+
+          this.selectedCity = defaultCity.code;
+          this.districtsModal = defaultCity.children || [];
+          const defaultDistrict = this.districtsModal[0];
+          this.selectedDistrict = defaultDistrict ? defaultDistrict.code : '';
+        },
+        clearFormFields() {
+          const linkHash = this.formData.linkHash;
+          this.formData = {
+            ...createEmptyFormData(),
+            linkHash,
+            token: this.formData.token
+          };
+          this.dynamicValues = window.dynamicFormRuntime
+            ? window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, {})
+            : {};
+          this.dynamicErrors = {};
+          this.errors = {
+            name: '',
+            employeeId: '',
+            phone: '',
+            address: ''
+          };
+          this.applyDefaultRegion();
+        },
+        resetForm() {
+          if (!confirm('确定要清空当前表单内容吗？')) {
+            return;
+          }
+          this.hasSubmitted = false;
+          this.isSubmitting = false;
+          this.postSubmitAction = '';
+          this.clearFormFields();
+          this.refreshToken();
+        },
+        handleSuccessModalClose() {
+          this.showSuccessModal = false;
+          if (this.postSubmitAction === 'reload') {
+            window.location.reload();
+            return;
+          }
+          this.postSubmitAction = '';
+        },
+        showPreview(item) {
+          this.previewTitle = item.name;
+          this.previewImageUrl = item.image;
+          this.isPreviewOpen = true;
+        },
+        closePreview() {
+          this.isPreviewOpen = false;
+        },
+        // 地址选择模态框方法
+        openAddressModal() {
+          this.isAddressModalOpen = true;
+        },
+        closeAddressModal() {
+          this.isAddressModalOpen = false;
+        },
+        onProvinceChange() {
+          this.selectedCity = '';
+          this.selectedDistrict = '';
+          this.districtsModal = [];
+          const province = this.regionData[this.selectedProvince];
+          this.citiesModal = province && province.children ? province.children : [];
+        },
+        onCityChange() {
+          this.selectedDistrict = '';
+          const province = this.regionData[this.selectedProvince];
+          if (province && province.children) {
+            const city = province.children.find(c => c.code === this.selectedCity);
+            this.districtsModal = city && city.children ? city.children : [];
+          } else {
+            this.districtsModal = [];
+          }
+        },
+        confirmAddress() {
+          if (!this.selectedProvince || !this.selectedCity || !this.selectedDistrict) {
+            alert('请完整选择省、市、区');
+            return;
+          }
+          this.closeAddressModal();
+        },
+        validateName() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === 'function') {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible('name', true)) {
+            this.errors.name = '';
+            return;
+          }
+          const regex = /^[\u4e00-\u9fa5]{2,}$/;
+          if (!this.formData.name) {
+            this.errors.name = '姓名不能为空';
+          } else if (!regex.test(this.formData.name)) {
+            this.errors.name = '请输入至少2个中文字符';
+          } else {
+            this.errors.name = '';
+          }
+        },
+        validateEmployeeId() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === 'function') {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible('employee_id', true)) {
+            this.errors.employeeId = '';
+            return;
+          }
+          const regex = /^\d+$/;
+          if (!this.formData.employeeId) {
+            this.errors.employeeId = '工号不能为空';
+          } else if (!regex.test(this.formData.employeeId)) {
+            this.errors.employeeId = '工号必须为纯数字';
+          } else {
+            this.errors.employeeId = '';
+          }
+        },
+        validatePhone() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === 'function') {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible('phone', true)) {
+            this.errors.phone = '';
+            return;
+          }
+          const regex = /^1[3-9]\d{9}$/;
+          if (!this.formData.phone) {
+            this.errors.phone = '手机号不能为空';
+          } else if (!regex.test(this.formData.phone)) {
+            this.errors.phone = '请输入有效的11位手机号';
+          } else {
+            this.errors.phone = '';
+          }
+        },
+        validateAddress() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === 'function') {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible('address', true)) {
+            this.errors.address = '';
+            return true;
+          }
+          if (!this.selectedProvince ||
+            !this.selectedCity ||
+            !this.selectedDistrict ||
+            !this.formData.street) {
+            this.errors.address = '请选择完整省市区并填写详细地址';
+            return false;
+          }
+          this.errors.address = '';
+          return true;
+        },
+        validateForm() {
+          this.validateName();
+          this.validateEmployeeId();
+          this.validatePhone();
+          this.validateAddress();
+          const coreValid = Object.values(this.errors).every(error => !error);
+          const dynamicValid = this.validateDynamicFields();
+          return coreValid && dynamicValid;
+        },
+        async submitForm() {
+          if (this.isLoadingToken) {
+            this.successMessage = '系统初始化中，请稍后提交';
+            this.postSubmitAction = '';
+            this.showSuccessModal = true;
+            return;
+          }
+          if (!this.validateForm()) {
+            return;
+          }
+          if (this.hasSubmitted) {
+            this.successMessage = '当前链接已经完成提交，如需修改请联系管理员。';
+            this.postSubmitAction = this.formData.linkHash ? 'reload' : '';
+            this.showSuccessModal = true;
+            return;
+          }
+
+          this.isSubmitting = true;
+          try {
+            const fullAddress = `${this.displayAddress} ${this.formData.street}`.trim();
+            const requestBody = await window.secureSubmit.encryptRequestBody({
+              formData: {
+                model: this.formData.model,
+                name: this.formData.name,
+                employee_id: this.formData.employeeId,
+                phone: this.formData.phone,
+                address: fullAddress
+              },
+              answers: this.buildSubmitAnswers(),
+              token: this.formData.token,
+              link_hash: this.formData.linkHash,
+              client_context: window.clientAnalytics ? window.clientAnalytics.getClientContext() : {}
+            });
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl('/api/submit') : '/api/submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(requestBody)
+            });
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              this.successMessage = result.error || '提交失败';
+              this.postSubmitAction = response.status === 410 && this.formData.linkHash ? 'reload' : '';
+              this.hasSubmitted = response.status === 410 && this.formData.linkHash;
+              this.showSuccessModal = true;
+              await this.refreshToken();
+              return;
+            }
+
+            this.formData.token = result.token || '';
+
+            const linkInfo = result.link || null;
+            const remainingSubmissions = linkInfo ? Number(linkInfo.remaining_submissions || 0) : null;
+            const maxSubmissions = linkInfo ? Number(linkInfo.max_submissions || 1) : 1;
+            const isLinkSubmit = Boolean(this.formData.linkHash);
+
+            this.successMessage = `提交成功！\n当前累计提交 ${result.totalRecords || 0} 份，请留意后续通知。`;
+
+            if (isLinkSubmit && remainingSubmissions === 0) {
+              this.hasSubmitted = true;
+              this.postSubmitAction = 'reload';
+              if (maxSubmissions > 1) {
+                this.successMessage += `\n该专属链接的 ${maxSubmissions} 次提交机会已全部用完。`;
+              }
+            } else {
+              this.hasSubmitted = false;
+              this.postSubmitAction = '';
+              this.clearFormFields();
+              if (isLinkSubmit && remainingSubmissions !== null) {
+                this.successMessage += `\n当前链接还可再提交 ${remainingSubmissions} 次。`;
+              }
+            }
+
+            this.showSuccessModal = true;
+          } catch (error) {
+            this.successMessage = error.message || '请求异常，请稍后重试';
+            this.postSubmitAction = '';
+            this.showSuccessModal = true;
+            await this.refreshToken();
+          } finally {
+            this.isSubmitting = false;
+          }
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+
+</html>
+>

@@ -1,0 +1,130 @@
+                <div v-if="activeTab === 'users'" class="console-page console-page--users space-y-6">
+                    <div class="page-hero p-6 space-y-5">
+                        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                            <div class="w-full xl:w-auto">
+                                <div class="page-hero__eyebrow">User Import Hub</div>
+                                <h3 class="text-xl font-semibold">用户管理</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="command-deck p-6 space-y-5">
+                        <div class="section-head">
+                            <div>
+                                <div class="section-head__eyebrow">Audience Preparation</div>
+                                <div class="section-head__title">检索与选择</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+	                            <div class="flex flex-col md:flex-row gap-2 w-full xl:w-auto">
+	                                <input v-model.trim="searchKeyword" @keyup.enter="loadUsers(true)" type="search"
+	                                    placeholder="搜索用户ID/用户名/邮箱/部门..."
+	                                    class="w-full md:w-80 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+	                                <button @click="loadUsers(true)"
+	                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+	                                    查询
+	                                </button>
+	                                <button @click="resetUserFilters"
+	                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+	                                    重置
+	                                </button>
+	                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button @click="openLinkGeneratorForSelectedUsers" :disabled="!selectedUserCount"
+                                    class="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                    <i class="ri-links-line mr-2"></i>为已选用户生成专属链接
+                                </button>
+                                <button @click="showImportDialog"
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                    <i class="ri-upload-cloud-2-line mr-2"></i>批量导入
+                                </button>
+                                <button @click="showAddUser"
+                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+	                                    <i class="ri-user-add-line mr-2"></i>新增用户
+	                                </button>
+	                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="console-subsection overflow-hidden">
+                        <div class="console-subsection__body border-b border-slate-200/70">
+                            <div class="section-head">
+                                <div>
+                                    <div class="section-head__eyebrow">User Inventory</div>
+                                    <div class="section-head__title">用户列表</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto scrollbar">
+                            <table class="admin-table compact-data-table users-table">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="w-12">
+                                            <input type="checkbox" :checked="allSelectedUsersOnPage"
+                                                @change="toggleAllUsers">
+                                        </th>
+                                        <th class="w-[22%]">用户名</th>
+                                        <th class="w-[12%]">用户ID</th>
+                                        <th class="w-[30%]">邮箱</th>
+                                        <th class="w-[20%]">部门</th>
+                                        <th class="w-[16%] text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="isLoadingUsers">
+                                        <td colspan="6" class="py-4 text-center text-gray-500">
+                                            <i class="ri-loader-4-line animate-spin"></i> 加载中...
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="userList.length === 0" class="border-t">
+                                        <td colspan="6" class="py-4 text-center text-gray-500">暂无用户数据</td>
+                                    </tr>
+                                    <tr v-for="user in userList" :key="user.id"
+                                        class="border-t hover:bg-gray-50 group">
+                                        <td>
+                                            <input type="checkbox" :value="user.id" v-model="selectedUserIds">
+                                        </td>
+                                        <td>{{ user.username || '-' }}</td>
+                                        <td class="font-mono text-sm text-gray-600">#{{ user.id }}</td>
+                                        <td :title="user.email || '-'">
+                                            <div class="table-secondary table-secondary--clamp">{{ user.email || '-' }}</div>
+                                        </td>
+                                        <td :title="user.department || '-'">{{ user.department || '-' }}</td>
+                                        <td>
+                                            <div class="flex items-center justify-center gap-2">
+                                                <button @click="editUser(user)"
+                                                    class="icon-action text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                                    title="编辑用户">
+                                                    <i class="ri-edit-line"></i>
+                                                </button>
+                                                <button @click="deleteUser(user.id)"
+                                                    class="icon-action text-red-600 hover:text-red-800 hover:bg-red-50"
+                                                    title="删除用户">
+                                                    <i class="ri-delete-bin-line"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+	                            <div class="flex justify-between items-center mt-4 px-4">
+	                                <span class="text-sm text-gray-500">
+	                                    显示 {{ userPageStart }} - {{ userPageEnd }} 条，共 {{ pagination.total }} 条
+	                                </span>
+                                <div class="flex space-x-2">
+                                    <button @click="prevPage" :disabled="pagination.current === 1"
+                                        class="px-3 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-50">
+                                        上一页
+                                    </button>
+                                    <button @click="nextPage"
+                                        :disabled="pagination.current * pagination.pageSize >= pagination.total"
+                                        class="px-3 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-50">
+                                        下一页
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>

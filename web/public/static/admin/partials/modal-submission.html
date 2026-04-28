@@ -1,0 +1,195 @@
+	        <div v-if="showSubmissionDialog" class="console-modal-shell fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
+	                <div class="console-modal bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+	                    <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-start justify-between gap-4">
+	                        <div>
+	                            <h3 class="text-xl font-semibold text-gray-900">
+	                                {{ submissionDialogMode === 'edit' ? '编辑提交记录' : '提交记录详情' }}
+	                            </h3>
+	                            <p class="text-sm text-gray-500 mt-1">记录 ID：#{{ currentSubmission.id || '-' }}</p>
+	                        </div>
+	                        <button @click="closeSubmissionDialog" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">×</button>
+	                    </div>
+
+	                    <div class="p-6 space-y-5">
+	                        <div v-if="currentSubmission.is_legacy_encrypted"
+	                            class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+	                            这是一条历史版本遗留的数据，字段内容可能仍是加密串。你仍然可以手动修正并保存。
+	                        </div>
+
+	                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">纪念品款式</label>
+	                                <input v-model.trim="submissionForm.model" :disabled="submissionDialogMode !== 'edit'" type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">提交时间</label>
+	                                <input :value="currentSubmission.created_at || ''" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">来源模板</label>
+	                                <input :value="currentSubmission.source_page_template_label || currentSubmission.source_page_template || '未关联链接'" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">链接用户</label>
+	                                <input :value="formatSubmissionLinkedUser(currentSubmission)" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">流程状态</label>
+	                                <select v-model="submissionForm.workflow_status" :disabled="submissionDialogMode !== 'edit'"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                                    <option v-for="option in submissionWorkflowOptions" :key="option.value" :value="option.value">
+	                                        {{ option.label }}
+	                                    </option>
+	                                </select>
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">负责人</label>
+	                                <input v-model.trim="submissionForm.assignee_name" :disabled="submissionDialogMode !== 'edit'" type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">跟进时间</label>
+	                                <input v-model="submissionForm.follow_up_at" :disabled="submissionDialogMode !== 'edit'" type="datetime-local"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">处理完成时间</label>
+	                                <input :value="currentSubmission.processed_at || '-'" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">姓名</label>
+	                                <input v-model.trim="submissionForm.name" :disabled="submissionDialogMode !== 'edit'" type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">工号</label>
+	                                <input v-model.trim="submissionForm.employee_id" :disabled="submissionDialogMode !== 'edit'" type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">手机号</label>
+	                                <input v-model.trim="submissionForm.phone" :disabled="submissionDialogMode !== 'edit'" type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg disabled:bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">IP 地址</label>
+	                                <input :value="currentSubmission.ip_address || ''" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">设备类型</label>
+	                                <input :value="formatDeviceType(currentSubmission.client_device_type)" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">浏览器</label>
+	                                <input :value="formatClientDimension(currentSubmission.client_browser)" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">操作系统</label>
+	                                <input :value="formatClientDimension(currentSubmission.client_os)" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">相同设备提交次数</label>
+	                                <input :value="formatSubmissionAnalyticsCount(currentSubmission, 'same_device_submission_count')" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">相同 IP 访问次数</label>
+	                                <input :value="formatSubmissionAnalyticsCount(currentSubmission, 'same_ip_access_count')" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                            <div>
+	                                <label class="block text-sm font-medium text-gray-600 mb-2">相同设备访问次数</label>
+	                                <input :value="formatSubmissionAnalyticsCount(currentSubmission, 'same_device_access_count')" disabled type="text"
+	                                    class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+	                            </div>
+	                        </div>
+
+	                        <div>
+	                            <label class="block text-sm font-medium text-gray-600 mb-2">收货地址</label>
+	                            <textarea v-model.trim="submissionForm.address" :disabled="submissionDialogMode !== 'edit'" rows="4"
+	                                class="w-full px-4 py-3 border rounded-lg disabled:bg-gray-100"></textarea>
+	                        </div>
+
+	                        <div>
+	                            <label class="block text-sm font-medium text-gray-600 mb-2">User-Agent</label>
+	                            <textarea :value="currentSubmission.client_user_agent || '-'" disabled rows="3"
+	                                class="w-full px-4 py-3 border rounded-lg bg-gray-100"></textarea>
+	                        </div>
+
+                            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                                <div class="rounded-xl border border-gray-100 p-5 space-y-4">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div class="font-semibold text-gray-900">标签管理</div>
+                                        <button @click="saveSubmissionTags"
+                                            class="px-3 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700">
+                                            保存标签
+                                        </button>
+                                    </div>
+                                    <textarea v-model.trim="submissionTagsText" rows="3"
+                                        placeholder="多个标签可用逗号或换行分隔"
+                                        class="w-full px-4 py-3 border rounded-lg"></textarea>
+                                    <div class="compact-note">当前标签：{{ formatSubmissionTags(currentSubmission.tags) || '暂无' }}</div>
+                                </div>
+                                <div class="rounded-xl border border-gray-100 p-5 space-y-4">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div class="font-semibold text-gray-900">跟进备注</div>
+                                        <button @click="addSubmissionNote"
+                                            class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                            保存备注
+                                        </button>
+                                    </div>
+                                    <textarea v-model.trim="submissionNoteText" rows="3"
+                                        placeholder="记录处理意见、回访结果或异常说明"
+                                        class="w-full px-4 py-3 border rounded-lg"></textarea>
+                                    <div class="space-y-2 max-h-56 overflow-y-auto scrollbar">
+                                        <div v-if="!(currentSubmission.notes || []).length" class="text-sm text-gray-500">暂无备注</div>
+                                        <div v-for="note in currentSubmission.notes" :key="note.id"
+                                            class="rounded-lg border border-gray-100 bg-gray-50 p-3">
+                                            <div class="text-sm text-gray-900">{{ note.note_text }}</div>
+                                            <div class="text-xs text-gray-500 mt-2">{{ note.author_name || '管理员' }} · {{ note.created_at || '-' }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-gray-100 p-5 space-y-4">
+                                <div class="font-semibold text-gray-900">处理时间线</div>
+                                <div class="space-y-3 max-h-72 overflow-y-auto scrollbar">
+                                    <div v-if="!(currentSubmission.timeline || []).length" class="text-sm text-gray-500">暂无时间线记录</div>
+                                    <div v-for="item in currentSubmission.timeline" :key="item.id"
+                                        class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                                        <div class="flex items-center justify-between gap-4">
+                                            <div class="font-medium text-gray-900">{{ item.event_summary || '-' }}</div>
+                                            <div class="text-xs text-gray-500">{{ item.created_at || '-' }}</div>
+                                        </div>
+                                        <div class="text-sm text-gray-500 mt-2">{{ item.actor_name || '管理员' }}</div>
+                                    </div>
+                                </div>
+                            </div>
+	                    </div>
+
+	                    <div class="px-6 py-4 border-t flex justify-end gap-3">
+	                        <button @click="closeSubmissionDialog"
+	                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+	                            关闭
+	                        </button>
+	                        <button v-if="submissionDialogMode !== 'edit'" @click="submissionDialogMode = 'edit'"
+	                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+	                            编辑
+	                        </button>
+	                        <button v-else @click="saveSubmission"
+	                            class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
+	                            保存修改
+	                        </button>
+	                    </div>
+	                </div>
+	        </div>

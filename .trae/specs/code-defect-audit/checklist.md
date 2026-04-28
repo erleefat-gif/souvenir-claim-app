@@ -1,0 +1,14 @@
+- [ ] 令牌生成使用 crypto/rand.Int 替代模运算，并检查错误返回
+- [ ] 配置文件保存权限为 0600
+- [ ] 日志文件创建权限为 0640
+- [ ] 限流中间件使用原子操作 (Lua 脚本或 INCR+EXPIRE)
+- [ ] CSRF 调试日志不包含敏感字段 (令牌、来源、Referer)
+- [ ] X-Forwarded-For 解析从右向左验证信任链
+- [ ] CORS 配置中 * 不与 Credentials: true 共存
+- [ ] 日志中间件 Goroutine 可优雅关闭
+- [ ] 会话销毁检查 Save 错误返回
+- [ ] Redis 管道执行检查错误并记录日志
+- [ ] 日志红名单路径从配置动态读取
+- [ ] client_access_events 表有 link_hash 索引
+- [ ] 删除未使用的代码 (OperationKey, getOperationType, truncate)
+- [ ] config.json 保存使用原子写入 (临时文件 + Rename)

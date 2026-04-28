@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>省中心假期旅游福利大转盘</title>
+  <script src="/static/js/vue.global.prod.js"></script>
+  <script src="/static/js/runtime-config.js"></script>
+  <script src="/static/js/runtime-config.override.js"></script>
+  <script src="/static/js/secure-submit.js"></script>
+  <script src="/static/js/dynamic-form.js"></script>
+  <script>
+    window.__CLIENT_ANALYTICS_PAGE__ = {
+      pageTemplate: "lottery",
+      pageStage: "claim",
+    };
+  </script>
+  <script src="/static/js/client-analytics.js"></script>
+  <style>
+    :root {
+      --bg-base: #24070c;
+      --bg-deep: #140307;
+      --panel: rgba(35, 10, 16, 0.88);
+      --panel-soft: rgba(255, 240, 214, 0.06);
+      --panel-strong: rgba(58, 16, 22, 0.94);
+      --text-main: #f7ecda;
+      --text-soft: rgba(247, 236, 218, 0.78);
+      --text-dim: rgba(247, 236, 218, 0.56);
+      --gold: #ddb767;
+      --gold-bright: #f3dfb0;
+      --line: rgba(240, 205, 141, 0.18);
+      --danger: #f0a4a4;
+      --shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.38);
+      --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.24);
+      --wheel-size: min(80vw, 29rem);
+      --ease-spin: cubic-bezier(0.12, 0.88, 0.14, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text-main);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(199, 104, 68, 0.16), transparent 34%),
+        radial-gradient(circle at 16% 20%, rgba(243, 223, 176, 0.08), transparent 26%),
+        linear-gradient(180deg, #280810 0%, #170509 45%, #110207 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0, rgba(255, 240, 214, 0.02) 50%, transparent 100%),
+        linear-gradient(transparent 0, rgba(255, 240, 214, 0.02) 50%, transparent 100%);
+      background-size: 88px 88px;
+      opacity: 0.35;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 18px 0 56px;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255, 244, 220, 0.06), rgba(255, 244, 220, 0.02)),
+        var(--panel);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(16px);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(247, 223, 175, 0.12);
+      pointer-events: none;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: center;
+      padding: 22px 28px;
+    }
+
+    .header-copy {
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      text-align: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      margin: 0;
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      letter-spacing: 0.24em;
+    }
+
+    .page-title,
+    .section-title,
+    .dialog-title {
+      margin: 0;
+      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      line-height: 1.12;
+    }
+
+    .page-title {
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      max-width: none;
+    }
+
+    .deadline-note {
+      margin: 2px 0 0;
+      color: rgba(247, 236, 218, 0.78);
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+
+    .countdown-note {
+      margin: 0;
+      color: var(--gold-bright);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+    }
+
+    .countdown-note.is-expired {
+      color: #f6b3a7;
+    }
+
+    .page-actions,
+    .form-actions,
+    .dialog-actions,
+    .wheel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .page-actions {
+      justify-content: flex-end;
+      align-self: center;
+    }
+
+    .section-note,
+    .activity-text,
+    .current-text,
+    .helper-text {
+      margin: 0;
+      color: var(--text-soft);
+      line-height: 1.82;
+    }
+
+    .process-rail {
+      display: grid;
+      min-width: 0;
+    }
+
+    .process-card {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+      height: 100%;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, rgba(255, 244, 220, 0.08), rgba(255, 244, 220, 0.03)),
+        rgba(58, 16, 22, 0.84);
+      border: 1px solid rgba(255, 228, 167, 0.16);
+      box-shadow: var(--shadow-md);
+    }
+
+    .process-tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 230, 184, 0.08);
+      border: 1px solid rgba(255, 230, 184, 0.16);
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+    }
+
+    .process-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .process-step {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 228, 167, 0.12);
+    }
+
+    .process-step:first-of-type {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .step-no {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #f2ddb0, #bb8c3d);
+      color: #45160a;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 18px rgba(168, 112, 39, 0.2);
+    }
+
+    .step-copy strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .primary-button,
+    .secondary-button,
+    .ghost-button {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
+    }
+
+    .primary-button {
+      padding: 14px 24px;
+      color: #331408;
+      background: linear-gradient(135deg, #f2ddb0, #dbb15d 58%, #bb8c3d);
+      box-shadow: 0 16px 34px rgba(168, 112, 39, 0.28);
+      font-weight: 700;
+    }
+
+    .secondary-button,
+    .ghost-button {
+      padding: 13px 22px;
+      color: var(--text-main);
+      background: rgba(255, 244, 220, 0.07);
+      border: 1px solid rgba(255, 228, 167, 0.16);
+    }
+
+    .ghost-button {
+      color: var(--gold-bright);
+      background: transparent;
+    }
+
+    .primary-button:hover,
+    .secondary-button:hover,
+    .ghost-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled,
+    .ghost-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+      gap: 24px;
+      margin-top: 24px;
+      align-items: stretch;
+    }
+
+    .stage-panel,
+    .form-panel {
+      padding: 24px;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      max-width: 8ch;
+    }
+
+    .stage-head {
+      margin-bottom: 14px;
+    }
+
+    .stage-head-copy {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stage-head-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stage-head .section-title {
+      max-width: none;
+      font-size: clamp(1.7rem, 3.4vw, 2.2rem);
+      white-space: nowrap;
+    }
+
+    .stage-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .wheel-column {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(100%, 620px);
+      padding: 24px 18px 18px;
+      display: grid;
+      justify-items: center;
+      border-radius: 32px;
+      background:
+        linear-gradient(180deg, rgba(255, 241, 213, 0.08), rgba(255, 241, 213, 0.02)),
+        rgba(22, 6, 10, 0.76);
+      border: 1px solid rgba(255, 225, 169, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 231, 184, 0.08), 0 18px 46px rgba(0, 0, 0, 0.28);
+    }
+
+    .wheel-stage::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 225, 169, 0.1);
+    }
+
+    .wheel-band {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      top: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 216, 147, 0.08), rgba(255, 216, 147, 0.45), rgba(255, 216, 147, 0.08));
+      box-shadow: 0 0 18px rgba(255, 203, 101, 0.18);
+    }
+
+    .wheel-shell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: var(--wheel-render-size, var(--wheel-size));
+      height: var(--wheel-render-size, var(--wheel-size));
+      max-width: 100%;
+      margin: 0 auto;
+      filter: drop-shadow(0 24px 38px rgba(0, 0, 0, 0.42));
+    }
+
+    .wheel-shell::before,
+    .wheel-shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+    }
+
+    .wheel-shell::before {
+      background:
+        radial-gradient(circle at center, rgba(255, 222, 158, 0.16), transparent 52%),
+        radial-gradient(circle at center, rgba(255, 204, 117, 0.2), transparent 72%);
+      transform: scale(1.06);
+      z-index: 0;
+    }
+
+    .wheel-shell::after {
+      inset: 9px;
+      border: 2px solid rgba(244, 221, 173, 0.34);
+      box-shadow: inset 0 0 0 8px rgba(84, 23, 21, 0.72), inset 0 0 0 12px rgba(255, 224, 168, 0.18);
+      z-index: 1;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 34px solid var(--gold-bright);
+      z-index: 5;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.42));
+    }
+
+    .pointer::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -8px;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff3d6;
+      box-shadow: 0 0 0 4px rgba(233, 194, 116, 0.4);
+    }
+
+    .wheel {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      transform: rotate(var(--rotation, 0deg));
+      transition: transform 4.8s var(--ease-spin);
+      background: conic-gradient(from -90deg, #8a1d25 0deg, #b33f39 120deg, #7a1424 240deg, #8a1d25 360deg);
+    }
+
+    .wheel::before,
+    .wheel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .wheel::before {
+      inset: 10%;
+      border: 1px solid rgba(255, 228, 167, 0.24);
+    }
+
+    .wheel::after {
+      background:
+        radial-gradient(circle at center, rgba(255, 244, 220, 0.03), transparent 58%),
+        repeating-conic-gradient(from -90deg, rgba(255, 230, 184, 0.2) 0deg 1deg, transparent 1deg 32.72deg);
+      mix-blend-mode: screen;
+      opacity: 0.55;
+    }
+
+    .sector-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: clamp(70px, 9vw, 94px);
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.34);
+    }
+
+    .sector-label-title {
+      display: block;
+      font-size: clamp(0.74rem, 1.5vw, 0.92rem);
+      font-weight: 700;
+      color: #fff4dc;
+      line-height: 1.35;
+    }
+
+    .sector-label-meta {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(0.62rem, 1.1vw, 0.74rem);
+      color: rgba(255, 246, 229, 0.82);
+    }
+
+    .spin-button {
+      position: absolute;
+      z-index: 4;
+      width: clamp(108px, 22vw, 132px);
+      height: clamp(108px, 22vw, 132px);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 230, 184, 0.34);
+      background:
+        radial-gradient(circle at 32% 24%, rgba(255, 248, 231, 0.42), transparent 24%),
+        linear-gradient(180deg, #f4e0b5 0%, #d8b56b 52%, #b5843c 100%);
+      color: #4c180d;
+      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      box-shadow: 0 18px 34px rgba(143, 87, 28, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .spin-button strong {
+      display: block;
+      font-size: 1.26rem;
+      letter-spacing: 0.06em;
+    }
+
+    .spin-button span {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+    }
+
+    .wheel-note {
+      margin: 0;
+      max-width: 34ch;
+      color: var(--text-dim);
+      line-height: 1.7;
+      text-align: center;
+      font-size: 0.92rem;
+    }
+
+    .stage-copy {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .stage-card,
+    .activity-card,
+    .current-card,
+    .form-card,
+    .tip-card {
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: rgba(255, 244, 220, 0.04);
+      border: 1px solid rgba(255, 228, 167, 0.12);
+    }
+
+    .stage-card strong,
+    .activity-card strong,
+    .current-card strong,
+    .tip-card strong {
+      display: block;
+      color: var(--gold-bright);
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .activity-groups {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .activity-group {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 244, 220, 0.04);
+      border: 1px solid rgba(255, 228, 167, 0.1);
+    }
+
+    .activity-group strong {
+      margin-bottom: 6px;
+    }
+
+    .form-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 16px;
+      align-self: stretch;
+    }
+
+    .current-card {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+
+    .current-kicker {
+      margin-bottom: 2px;
+    }
+
+    .current-name {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.5;
+      font-weight: 700;
+    }
+
+    .current-meta {
+      margin-top: 4px;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+      flex: 1 1 auto;
+    }
+
+    .form-card {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+    }
+
+    .form-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 228, 167, 0.1);
+    }
+
+    .form-heading {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .form-kicker {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 230, 184, 0.08);
+      border: 1px solid rgba(255, 228, 167, 0.14);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+    }
+
+    .form-title {
+      margin: 0;
+      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      font-size: clamp(1.2rem, 2vw, 1.5rem);
+      line-height: 1.15;
+    }
+
+    .form-subtitle {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    .form-status {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 230, 184, 0.06);
+      border: 1px solid rgba(255, 228, 167, 0.12);
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field-label {
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      min-height: 50px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 228, 167, 0.16);
+      background: rgba(255, 244, 220, 0.06);
+      color: var(--text-main);
+      font: inherit;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: rgba(248, 238, 223, 0.35);
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: rgba(243, 223, 176, 0.48);
+      box-shadow: 0 0 0 3px rgba(243, 223, 176, 0.12);
+      background: rgba(255, 244, 220, 0.08);
+    }
+
+    .field input.is-error,
+    .field textarea.is-error,
+    .field select.is-error {
+      border-color: rgba(240, 164, 164, 0.68);
+      box-shadow: 0 0 0 3px rgba(240, 164, 164, 0.12);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 0.8rem;
+    }
+
+    .form-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .tip-card ul {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--text-soft);
+      line-height: 1.85;
+    }
+
+    .dialog-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 2, 5, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .dialog-panel {
+      width: min(560px, 100%);
+      border-radius: 28px;
+      padding: 28px 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 244, 220, 0.08), rgba(255, 244, 220, 0.02)),
+        rgba(54, 14, 20, 0.96);
+      border: 1px solid rgba(255, 230, 184, 0.2);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .dialog-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 230, 184, 0.08);
+      border: 1px solid rgba(255, 230, 184, 0.16);
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+    }
+
+    .dialog-title {
+      margin-top: 16px;
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+    }
+
+    .dialog-note {
+      margin-top: 14px;
+      color: var(--text-soft);
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+
+    .page-footnotes {
+      margin-top: 16px;
+      padding: 0 6px;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      line-height: 1.85;
+    }
+
+    .page-footnotes p {
+      margin: 6px 0 0;
+    }
+
+    .page-footnotes p:first-child {
+      margin-top: 0;
+    }
+
+    @media (max-width: 980px) {
+      .page-header,
+      .content-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .form-panel {
+        position: static;
+        height: auto;
+      }
+
+      .page-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 680px) {
+      :root {
+        --wheel-size: min(84vw, 24rem);
+      }
+
+      .page-shell {
+        width: min(100% - 16px, 1180px);
+        padding-top: 10px;
+      }
+
+      .page-header,
+      .stage-panel,
+      .form-panel {
+        padding: 22px;
+      }
+
+      .stage-layout,
+      .wheel-column,
+      .wheel-stage {
+        justify-items: center;
+      }
+
+      .wheel-stage {
+        width: 100%;
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .wheel-band {
+        left: 18px;
+        right: 18px;
+      }
+
+      .page-title,
+      .section-title {
+        max-width: none;
+      }
+
+      .stage-head .section-title {
+        white-space: normal;
+      }
+
+      .dialog-panel {
+        padding: 24px 18px;
+      }
+
+      .form-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .form-head {
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app" class="page-shell">
+    <header class="page-header panel">
+      <div class="header-copy">
+        <p class="eyebrow">省中心福利活动</p>
+        <h1 class="page-title">省中心假期旅游福利大转盘</h1>
+        <p class="deadline-note">申领截止4月1日 23:59，逾期通道关闭。</p>
+        <p class="countdown-note" :class="{ 'is-expired': deadlineExpired }">{{ deadlineCountdownText }}</p>
+      </div>
+    </header>
+
+    <main class="content-layout">
+      <section ref="wheelSection" class="stage-panel panel">
+        <div class="section-head stage-head">
+          <div class="stage-head-copy">
+            <p class="eyebrow">抽奖舞台</p>
+            <div class="stage-head-row">
+              <h2 class="section-title">转盘抽奖</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-layout">
+          <div class="wheel-column">
+            <div ref="wheelStage" class="wheel-stage">
+              <div class="wheel-band"></div>
+              <div class="pointer"></div>
+              <div ref="wheelShell" class="wheel-shell" :style="wheelShellStyle">
+                <div class="wheel" :style="wheelStyle">
+                  <div
+                    v-for="sector in sectors"
+                    :key="sector.id"
+                    class="sector-label"
+                    :style="sector.style"
+                  >
+                    <span class="sector-label-title">{{ sector.shortLabel }}</span>
+                    <span class="sector-label-meta">{{ sector.value_label }}</span>
+                  </div>
+                </div>
+                <button class="spin-button" @click="spinWheel" :disabled="!canSpin">
+                  <strong>{{ spinButtonTitle }}</strong>
+                  <span>{{ spinButtonSubtitle }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside ref="formSection" class="form-panel panel">
+        <div class="current-card">
+          <span class="form-kicker current-kicker">{{ selectedPrize ? '当前抽中结果' : '等待抽奖结果' }}</span>
+          <p v-if="selectedPrize" class="current-name">{{ selectedPrize.title }}</p>
+          <p v-else class="current-text">请先在左侧完成抽奖，抽中结果会直接显示在这里。</p>
+          <p v-if="selectedPrize" class="current-meta">{{ selectedPrize.category }} · {{ selectedPrize.value_label }}</p>
+        </div>
+
+        <div class="form-card">
+          <div class="form-head">
+            <div class="form-heading">
+              <span class="form-kicker">领奖登记</span>
+              <h2 class="form-title">填写领奖信息</h2>
+              <p class="form-subtitle">请填写真实信息，便于后续核验与联系。</p>
+            </div>
+            <span class="form-status">{{ selectedPrize ? '可提交' : '待抽奖' }}</span>
+          </div>
+
+          <form class="form-grid" @submit.prevent="submitForm">
+            <label v-if="isConfiguredFieldVisible('name', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('name', '姓名') }}</span>
+              <input
+                type="text"
+                v-model.trim="formData.name"
+                :class="{ 'is-error': errors.name }"
+                :placeholder="coreFieldPlaceholder('name', '请输入真实姓名')"
+                @input="validateName"
+              >
+              <span v-if="coreFieldHelp('name')" class="text-xs text-gray-500">{{ coreFieldHelp('name') }}</span>
+              <span v-if="errors.name" class="error-text">{{ errors.name }}</span>
+            </label>
+
+            <label v-if="isConfiguredFieldVisible('phone', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('phone', '手机号') }}</span>
+              <input
+                type="tel"
+                v-model.trim="formData.phone"
+                :class="{ 'is-error': errors.phone }"
+                :placeholder="coreFieldPlaceholder('phone', '请输入 11 位手机号')"
+                @input="validatePhone"
+              >
+              <span v-if="coreFieldHelp('phone')" class="text-xs text-gray-500">{{ coreFieldHelp('phone') }}</span>
+              <span v-if="errors.phone" class="error-text">{{ errors.phone }}</span>
+            </label>
+
+            <label v-if="isConfiguredFieldVisible('id_card', true)" class="field">
+              <span class="field-label">{{ coreFieldLabel('id_card', '身份证号') }}</span>
+              <input
+                type="text"
+                v-model.trim="formData.idCard"
+                :class="{ 'is-error': errors.idCard }"
+                :placeholder="coreFieldPlaceholder('id_card', '请输入本人身份证号')"
+                @input="validateIDCard"
+              >
+              <span v-if="coreFieldHelp('id_card')" class="text-xs text-gray-500">{{ coreFieldHelp('id_card') }}</span>
+              <span v-if="errors.idCard" class="error-text">{{ errors.idCard }}</span>
+            </label>
+
+            <template v-for="field in extraDynamicFields" :key="field.field_key">
+              <div v-if="field.field_type === 'static_text'" class="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-100">
+                {{ field.label }}
+                <div v-if="field.help_text" class="text-xs text-slate-300 mt-2">{{ field.help_text }}</div>
+              </div>
+              <label v-else class="field">
+                <span class="field-label">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-red-300 ml-1">*</span>
+                </span>
+                <textarea v-if="field.field_type === 'textarea'" v-model="dynamicValues[field.field_key]"
+                  rows="3"
+                  :class="{ 'is-error': dynamicErrors[field.field_key] }"
+                  :placeholder="field.placeholder || ''"
+                  @input="handleDynamicFieldInput(field)"></textarea>
+                <select v-else-if="field.field_type === 'select'" v-model="dynamicValues[field.field_key]" @change="handleDynamicFieldInput(field)">
+                  <option value="">{{ field.placeholder || '请选择' }}</option>
+                  <option v-for="option in field.options" :key="`${field.field_key}-${option.value}`" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <div v-else-if="field.field_type === 'single_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-slate-100">
+                    <input v-model="dynamicValues[field.field_key]" type="radio" :name="field.field_key" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <div v-else-if="field.field_type === 'multi_select'" class="space-y-2">
+                  <label v-for="option in field.options" :key="`${field.field_key}-${option.value}`" class="flex items-center gap-2 text-sm text-slate-100">
+                    <input v-model="dynamicValues[field.field_key]" type="checkbox" :value="option.value" @change="handleDynamicFieldInput(field)">
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+                <label v-else-if="field.field_type === 'agreement'" class="flex items-start gap-2 text-sm text-slate-100">
+                  <input v-model="dynamicValues[field.field_key]" type="checkbox" class="mt-1" @change="handleDynamicFieldInput(field)">
+                  <span>{{ field.placeholder || field.help_text || field.label }}</span>
+                </label>
+                <input v-else
+                  :type="field.field_type === 'date' ? 'date' : (field.field_type === 'mobile' ? 'tel' : 'text')"
+                  v-model.trim="dynamicValues[field.field_key]"
+                  :class="{ 'is-error': dynamicErrors[field.field_key] }"
+                  :placeholder="field.placeholder || ''"
+                  @input="handleDynamicFieldInput(field)"
+                >
+                <span v-if="field.help_text && field.field_type !== 'agreement'" class="text-xs text-slate-300">{{ field.help_text }}</span>
+                <span v-if="dynamicErrors[field.field_key]" class="error-text">{{ dynamicErrors[field.field_key] }}</span>
+              </label>
+            </template>
+
+            <div class="form-actions">
+              <button class="primary-button" type="submit" :disabled="submitDisabled">{{ submitButtonText }}</button>
+              <button class="secondary-button" type="button" @click="resetForm" :disabled="isSubmitting">清空重填</button>
+            </div>
+          </form>
+        </div>
+      </aside>
+    </main>
+
+    <section class="page-footnotes">
+      <p>填写提示：姓名请与本人证件信息保持一致，手机号请填写常用号码，身份证号请填写本人有效证件号码。</p>
+      <p>奖池范围：{{ prizeSummaryText }}</p>
+    </section>
+
+    <div v-if="dialog.open" class="dialog-mask" @click.self="closeDialog">
+      <div class="dialog-panel">
+        <span class="dialog-badge">{{ dialog.badge }}</span>
+        <h2 class="dialog-title">{{ dialog.title }}</h2>
+        <p class="dialog-note">{{ dialog.message }}</p>
+        <div class="dialog-actions">
+          <button class="primary-button" @click="closeDialog">{{ dialog.actionLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const wheelLabelMap = {
+      "henan-drama-city": "戏剧幻城",
+      "fantawild-gold": "方特金卡",
+      "yinji-animal-kingdom": "银基亲子",
+      "yuntaishan-pass": "云台山卡",
+      "laojunshan-pass": "老君山卡",
+      "longmen-grottoes-pass": "龙门石窟",
+      "shaolin-songshan-pass": "嵩山少林",
+      "wansuishan-pass": "万岁山卡",
+      "qingming-riverside-pass": "清明上河",
+      "huayi-movie-town-night": "电影小镇",
+      "wansuishan-half-price": "万岁山券",
+    };
+
+    const sectorPalette = [
+      "#91222a",
+      "#c24b43",
+      "#6a1320",
+      "#b88a2d",
+      "#7d1f2a",
+      "#cf6b55",
+      "#7b1723",
+      "#d1a857",
+      "#8f2832",
+      "#ba4a40",
+      "#5e1120",
+    ];
+
+    const emptyFormData = () => ({
+      name: "",
+      idCard: "",
+      phone: "",
+    });
+
+    createApp({
+      data() {
+        return {
+          deadlineAt: "2026-04-01T23:59:00+08:00",
+          deadlineCountdownText: "",
+          deadlineExpired: false,
+          countdownTimerId: null,
+          linkHash: "",
+          token: "",
+          prizes: [],
+          isLoadingPrizes: false,
+          isLoadingToken: false,
+          isSpinning: false,
+          isSubmitting: false,
+          wheelRotation: 0,
+          wheelRenderSize: 320,
+          resizeHandler: null,
+          selectedPrize: null,
+          drawToken: "",
+          runtimeForm: null,
+          runtimeFields: [],
+          runtimeFieldMap: {},
+          dynamicValues: {},
+          dynamicErrors: {},
+          formData: emptyFormData(),
+          errors: {
+            name: "",
+            idCard: "",
+            phone: "",
+          },
+          dialog: {
+            open: false,
+            badge: "",
+            title: "",
+            message: "",
+            actionLabel: "我知道了",
+            nextPath: "",
+            nextAction: "",
+          },
+        };
+      },
+      computed: {
+        extraDynamicFields() {
+          return this.runtimeFields.filter((field) => !field.is_core && window.dynamicFormRuntime && window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues()));
+        },
+        sectorAngle() {
+          if (!this.prizes.length) {
+            return 360;
+          }
+          return 360 / this.prizes.length;
+        },
+        sectors() {
+          const labelRadius = Math.max(88, Math.round(this.wheelRenderSize * 0.33));
+          return this.prizes.map((prize, index) => {
+            const start = -90 + index * this.sectorAngle;
+            const center = start + this.sectorAngle / 2;
+            return {
+              ...prize,
+              center,
+              shortLabel: this.prizeShortLabel(prize),
+              style: {
+                transform: `translate(-50%, -50%) rotate(${center}deg) translateY(-${labelRadius}px) rotate(${-center}deg)`,
+              },
+            };
+          });
+        },
+        wheelShellStyle() {
+          return {
+            "--wheel-render-size": `${this.wheelRenderSize}px`,
+          };
+        },
+        wheelStyle() {
+          return {
+            "--rotation": `${this.wheelRotation}deg`,
+            background: this.buildWheelBackground(),
+          };
+        },
+        canSpin() {
+          return Boolean(this.linkHash) &&
+            !this.isLoadingPrizes &&
+            !this.isSpinning &&
+            !this.selectedPrize &&
+            !this.drawToken &&
+            this.prizes.length > 0;
+        },
+        spinButtonTitle() {
+          if (this.isLoadingPrizes) {
+            return "准备中";
+          }
+          if (this.isSpinning) {
+            return "揭晓中";
+          }
+          if (this.selectedPrize) {
+            return "已抽中";
+          }
+          return "开始";
+        },
+        spinButtonSubtitle() {
+          if (this.isLoadingPrizes) {
+            return "请稍候";
+          }
+          if (this.isSpinning) {
+            return "请等待";
+          }
+          if (this.selectedPrize) {
+            return "去填写";
+          }
+          return "抽奖";
+        },
+        submitDisabled() {
+          return this.isSubmitting || this.isLoadingToken || !this.selectedPrize || !this.drawToken;
+        },
+        submitButtonText() {
+          if (this.isLoadingToken) {
+            return "提交准备中";
+          }
+          if (this.isSubmitting) {
+            return "提交中";
+          }
+          return "确认提交";
+        },
+        prizeGroups() {
+          const order = [];
+          const groups = {};
+          this.prizes.forEach((prize) => {
+            if (!groups[prize.category]) {
+              groups[prize.category] = [];
+              order.push(prize.category);
+            }
+            groups[prize.category].push(prize);
+          });
+
+          return order.map((category) => ({
+            category,
+            summary: groups[category].map((item) => `${item.title}（${item.value_label}）`).join("、"),
+          }));
+        },
+        prizeSummaryText() {
+          return this.prizeGroups.map((group) => `${group.category}：${group.summary}`).join("；");
+        },
+      },
+      created() {
+        this.linkHash = window.appRuntime ? window.appRuntime.resolveLinkHash() : "";
+        this.updateDeadlineCountdown();
+        this.initializePage();
+      },
+      mounted() {
+        this.countdownTimerId = window.setInterval(() => {
+          this.updateDeadlineCountdown();
+        }, 1000);
+        this.resizeHandler = () => {
+          this.updateWheelRenderSize();
+        };
+        window.addEventListener("resize", this.resizeHandler, { passive: true });
+        this.$nextTick(() => {
+          this.updateWheelRenderSize();
+        });
+      },
+      beforeUnmount() {
+        if (this.countdownTimerId) {
+          window.clearInterval(this.countdownTimerId);
+          this.countdownTimerId = null;
+        }
+        if (this.resizeHandler) {
+          window.removeEventListener("resize", this.resizeHandler);
+          this.resizeHandler = null;
+        }
+      },
+      methods: {
+        activityPath() {
+          return window.appRuntime
+            ? window.appRuntime.currentPageUrl(this.linkHash)
+            : (this.linkHash ? `/claim/${encodeURIComponent(this.linkHash)}` : "/");
+        },
+        updateDeadlineCountdown() {
+          const deadline = new Date(this.deadlineAt).getTime();
+          const now = Date.now();
+          const diff = deadline - now;
+
+          if (Number.isNaN(deadline) || diff <= 0) {
+            this.deadlineExpired = true;
+            this.deadlineCountdownText = "倒计时：已截止";
+            return;
+          }
+
+          this.deadlineExpired = false;
+          const totalSeconds = Math.floor(diff / 1000);
+          const days = Math.floor(totalSeconds / 86400);
+          const hours = Math.floor((totalSeconds % 86400) / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const seconds = totalSeconds % 60;
+
+          const segments = [];
+          if (days > 0) {
+            segments.push(`${days}天`);
+          }
+          segments.push(`${String(hours).padStart(2, "0")}时`);
+          segments.push(`${String(minutes).padStart(2, "0")}分`);
+          segments.push(`${String(seconds).padStart(2, "0")}秒`);
+          this.deadlineCountdownText = `倒计时：${segments.join(" ")}`;
+        },
+        async initializePage() {
+          await Promise.all([
+            this.refreshToken(),
+            this.loadLotteryConfig(),
+            this.loadFormRuntime(),
+          ]);
+          this.$nextTick(() => {
+            this.updateWheelRenderSize();
+          });
+        },
+        async loadFormRuntime() {
+          if (!window.dynamicFormRuntime || !this.linkHash) {
+            return;
+          }
+          try {
+            const runtime = await window.dynamicFormRuntime.fetchRuntimeForm(this.linkHash);
+            this.runtimeForm = runtime.form || null;
+            this.runtimeFields = Array.isArray(runtime.form && runtime.form.fields) ? runtime.form.fields : [];
+            this.runtimeFieldMap = window.dynamicFormRuntime.fieldMap(this.runtimeFields);
+            this.dynamicValues = window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, this.dynamicValues);
+          } catch (error) {
+            console.error("表单配置加载失败:", error);
+          }
+        },
+        currentFormValues() {
+          return {
+            ...this.dynamicValues,
+            model: this.selectedPrize ? this.selectedPrize.title : "",
+            name: this.formData.name,
+            phone: this.formData.phone,
+            id_card: this.formData.idCard,
+          };
+        },
+        coreFieldConfig(fieldKey) {
+          return this.runtimeFieldMap[fieldKey] || null;
+        },
+        isConfiguredFieldVisible(fieldKey, fallback = true) {
+          const field = this.coreFieldConfig(fieldKey);
+          if (!field || !window.dynamicFormRuntime) {
+            return fallback;
+          }
+          return window.dynamicFormRuntime.isFieldVisible(field, this.currentFormValues());
+        },
+        coreFieldLabel(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.label ? field.label : fallback;
+        },
+        coreFieldPlaceholder(fieldKey, fallback) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.placeholder ? field.placeholder : fallback;
+        },
+        coreFieldHelp(fieldKey) {
+          const field = this.coreFieldConfig(fieldKey);
+          return field && field.help_text ? field.help_text : "";
+        },
+        handleDynamicFieldInput(field) {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!window.dynamicFormRuntime) {
+            return;
+          }
+          const values = this.currentFormValues();
+          this.dynamicErrors = {
+            ...this.dynamicErrors,
+            [field.field_key]: window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values),
+          };
+        },
+        validateDynamicFields() {
+          if (!window.dynamicFormRuntime) {
+            return true;
+          }
+          const nextErrors = {};
+          const values = this.currentFormValues();
+          this.extraDynamicFields.forEach((field) => {
+            const message = window.dynamicFormRuntime.validateField(field, this.dynamicValues[field.field_key], values);
+            if (message) {
+              nextErrors[field.field_key] = message;
+            }
+          });
+          this.dynamicErrors = nextErrors;
+          return Object.keys(nextErrors).length === 0;
+        },
+        buildSubmitAnswers() {
+          if (!window.dynamicFormRuntime) {
+            return [];
+          }
+          return window.dynamicFormRuntime.buildAnswers(this.runtimeFields, this.currentFormValues());
+        },
+        updateWheelRenderSize() {
+          const wheelStage = this.$refs.wheelStage;
+          if (!wheelStage) {
+            return;
+          }
+
+          const styles = window.getComputedStyle(wheelStage);
+          const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
+          const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
+          const availableWidth = wheelStage.clientWidth - paddingLeft - paddingRight;
+          const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+          const maxSize = viewportWidth <= 680 ? 360 : 464;
+          const nextSize = Math.max(240, Math.min(availableWidth, maxSize));
+
+          if (Number.isFinite(nextSize) && nextSize > 0) {
+            this.wheelRenderSize = Math.round(nextSize);
+          }
+        },
+        prizeShortLabel(prize) {
+          if (wheelLabelMap[prize.id]) {
+            return wheelLabelMap[prize.id];
+          }
+          return String(prize.title || "").replace(/\s+/g, "").slice(0, 6);
+        },
+        buildWheelBackground() {
+          if (!this.prizes.length) {
+            return "conic-gradient(from -90deg, #91222a 0deg, #b88a2d 180deg, #91222a 360deg)";
+          }
+
+          const segments = [];
+          const angle = 360 / this.prizes.length;
+          for (let index = 0; index < this.prizes.length; index += 1) {
+            const start = index * angle;
+            const end = (index + 1) * angle;
+            const color = sectorPalette[index % sectorPalette.length];
+            segments.push(`${color} ${start}deg ${end}deg`);
+          }
+          return `conic-gradient(from -90deg, ${segments.join(", ")})`;
+        },
+        scrollToWheel() {
+          if (this.$refs.wheelSection) {
+            this.$refs.wheelSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        },
+        scrollToForm() {
+          if (this.$refs.formSection) {
+            this.$refs.formSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        },
+        async loadLotteryConfig() {
+          this.isLoadingPrizes = true;
+          try {
+            const query = new URLSearchParams();
+            if (this.linkHash) {
+              query.set("link_hash", this.linkHash);
+            }
+
+            const lotteryConfigUrl = `${window.appRuntime ? window.appRuntime.apiUrl("/api/lottery/config") : "/api/lottery/config"}${query.toString() ? `?${query.toString()}` : ""}`;
+            const response = await fetch(lotteryConfigUrl, {
+              credentials: "same-origin",
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(payload.error || "活动信息加载失败");
+            }
+
+            this.prizes = Array.isArray(payload.data && payload.data.prizes) ? payload.data.prizes : [];
+            const pendingDraw = payload.data && payload.data.pending_draw;
+            if (pendingDraw && pendingDraw.draw_token && pendingDraw.prize) {
+              this.drawToken = pendingDraw.draw_token;
+              this.selectedPrize = pendingDraw.prize;
+            }
+          } catch (error) {
+            console.error("活动信息加载失败:", error);
+            this.openDialog("暂时无法参与", error.message || "活动信息加载失败，请稍后再试。");
+          } finally {
+            this.isLoadingPrizes = false;
+          }
+        },
+        resolveSectorRotation(prizeId) {
+          const sector = this.sectors.find((item) => item.id === prizeId);
+          if (!sector) {
+            return null;
+          }
+
+          const targetModulo = ((360 - sector.center) % 360 + 360) % 360;
+          const currentModulo = ((this.wheelRotation % 360) + 360) % 360;
+          let delta = targetModulo - currentModulo;
+          if (delta < 0) {
+            delta += 360;
+          }
+          if (delta < 90) {
+            delta += 360;
+          }
+          return 5 * 360 + delta;
+        },
+        async refreshToken() {
+          this.isLoadingToken = true;
+          try {
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl("/api/token") : "/api/token", {
+              credentials: "same-origin",
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(payload.error || "提交凭证获取失败");
+            }
+            this.token = payload.token || "";
+          } catch (error) {
+            console.error("提交凭证获取失败:", error);
+            this.token = "";
+          } finally {
+            this.isLoadingToken = false;
+          }
+        },
+        validateName() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("name", true)) {
+            this.errors.name = "";
+            return;
+          }
+          const regex = /^[\u4e00-\u9fa5]{2,}$/;
+          if (!this.formData.name) {
+            this.errors.name = "姓名不能为空";
+          } else if (!regex.test(this.formData.name)) {
+            this.errors.name = "请输入至少 2 个中文字符";
+          } else {
+            this.errors.name = "";
+          }
+        },
+        validatePhone() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("phone", true)) {
+            this.errors.phone = "";
+            return;
+          }
+          const regex = /^1[3-9]\d{9}$/;
+          if (!this.formData.phone) {
+            this.errors.phone = "手机号不能为空";
+          } else if (!regex.test(this.formData.phone)) {
+            this.errors.phone = "请输入有效的 11 位手机号";
+          } else {
+            this.errors.phone = "";
+          }
+        },
+        validateIDCard() {
+          if (window.clientAnalytics && typeof window.clientAnalytics.reportFormStartEvent === "function") {
+            window.clientAnalytics.reportFormStartEvent();
+          }
+          if (!this.isConfiguredFieldVisible("id_card", true)) {
+            this.errors.idCard = "";
+            return;
+          }
+          const regex = /^(?:\d{15}|\d{17}[\dXx])$/;
+          if (!this.formData.idCard) {
+            this.errors.idCard = "身份证号不能为空";
+          } else if (!regex.test(this.formData.idCard)) {
+            this.errors.idCard = "请输入有效的身份证号";
+          } else {
+            this.errors.idCard = "";
+          }
+        },
+        validateForm() {
+          this.validateName();
+          this.validatePhone();
+          this.validateIDCard();
+          const coreValid = Object.values(this.errors).every((value) => !value);
+          const dynamicValid = this.validateDynamicFields();
+          return coreValid && dynamicValid;
+        },
+        resetForm() {
+          this.formData = emptyFormData();
+          this.dynamicValues = window.dynamicFormRuntime
+            ? window.dynamicFormRuntime.buildInitialValues(this.extraDynamicFields, {})
+            : {};
+          this.dynamicErrors = {};
+          this.errors = {
+            name: "",
+            idCard: "",
+            phone: "",
+          };
+        },
+        async spinWheel() {
+          if (this.selectedPrize && this.drawToken) {
+            this.scrollToForm();
+            return;
+          }
+          if (!this.canSpin) {
+            return;
+          }
+
+          this.isSpinning = true;
+          try {
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl("/api/lottery/draw") : "/api/lottery/draw", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                link_hash: this.linkHash,
+              }),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              this.openDialog("本次抽奖未完成", payload.error || "请稍后再试。");
+              this.isSpinning = false;
+              return;
+            }
+
+            const drawPayload = payload.data && payload.data.prize;
+            if (!drawPayload || !drawPayload.prize || !drawPayload.draw_token) {
+              throw new Error("抽奖结果解析失败");
+            }
+
+            const rotationDelta = this.resolveSectorRotation(drawPayload.prize.id);
+            if (rotationDelta !== null) {
+              this.wheelRotation += rotationDelta;
+            }
+
+            window.setTimeout(() => {
+              this.isSpinning = false;
+              this.selectedPrize = drawPayload.prize;
+              this.drawToken = drawPayload.draw_token;
+              this.openDialog(
+                "抽奖结果已揭晓",
+                `恭喜抽中：${drawPayload.prize.title}\n请直接在右侧填写领奖信息。`,
+                "本轮揭晓",
+                "去填写",
+                "",
+                "scroll-form"
+              );
+            }, 4850);
+          } catch (error) {
+            console.error("抽奖失败:", error);
+            this.isSpinning = false;
+            this.openDialog("抽奖失败", error.message || "请稍后再试。");
+          }
+        },
+        async submitForm() {
+          if (!this.selectedPrize || !this.drawToken) {
+            this.openDialog("请先抽奖", "请先在左侧完成抽奖，再填写领奖信息。");
+            return;
+          }
+          if (this.isLoadingToken || !this.token) {
+            await this.refreshToken();
+            if (!this.token) {
+              this.openDialog("页面提示", "提交凭证加载失败，请稍后再试。");
+              return;
+            }
+          }
+          if (!this.validateForm()) {
+            return;
+          }
+
+          this.isSubmitting = true;
+          try {
+            const requestBody = await window.secureSubmit.encryptRequestBody({
+              token: this.token,
+              link_hash: this.linkHash,
+              client_context: window.clientAnalytics ? window.clientAnalytics.getClientContext() : {},
+              formData: {
+                name: this.formData.name,
+                id_card: this.formData.idCard,
+                employee_id: this.formData.idCard,
+                phone: this.formData.phone,
+                draw_token: this.drawToken,
+                prize_id: this.selectedPrize.id,
+                prize_name: this.selectedPrize.title,
+              },
+              answers: this.buildSubmitAnswers(),
+            });
+            const response = await fetch(window.appRuntime ? window.appRuntime.apiUrl("/api/submit") : "/api/submit", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(requestBody),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              if (response.status === 404 || response.status === 409 || response.status === 410) {
+                this.openDialog(
+                  "页面提示",
+                  payload.error || "当前结果已失效，请刷新后重试。",
+                  "页面提示",
+                  "返回页面",
+                  this.activityPath()
+                );
+              } else {
+                this.openDialog("页面提示", payload.error || "提交失败，请稍后重试。");
+                await this.refreshToken();
+              }
+              return;
+            }
+
+            this.token = payload.token || "";
+            this.resetForm();
+            this.selectedPrize = null;
+            this.drawToken = "";
+            this.openDialog(
+              "提交成功",
+              "您的领奖信息已经提交成功，请留意后续通知。",
+              "提交成功",
+              "返回页面",
+              this.activityPath()
+            );
+          } catch (error) {
+            console.error("提交失败:", error);
+            this.openDialog("页面提示", error.message || "提交失败，请稍后重试。");
+            await this.refreshToken();
+          } finally {
+            this.isSubmitting = false;
+          }
+        },
+        openDialog(title, message, badge = "页面提示", actionLabel = "我知道了", nextPath = "", nextAction = "") {
+          this.dialog = {
+            open: true,
+            badge,
+            title,
+            message,
+            actionLabel,
+            nextPath,
+            nextAction,
+          };
+        },
+        closeDialog() {
+          const nextPath = this.dialog.nextPath;
+          const nextAction = this.dialog.nextAction;
+          this.dialog = {
+            open: false,
+            badge: "",
+            title: "",
+            message: "",
+            actionLabel: "我知道了",
+            nextPath: "",
+            nextAction: "",
+          };
+          if (nextPath) {
+            window.location.href = nextPath;
+            return;
+          }
+          if (nextAction === "scroll-form") {
+            this.scrollToForm();
+          }
+        },
+      },
+    }).mount("#app");
+  </script>
+</body>
+
+</html>
